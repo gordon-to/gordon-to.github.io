@@ -8,6 +8,7 @@ import {
 function position(counts, player = "white", bar = {}) {
   const game = newGame();
   game.player = player;
+  game.opening = null;
   Object.assign(game.bar, bar);
   game.points.fill(0);
   Object.assign(game.points, counts);

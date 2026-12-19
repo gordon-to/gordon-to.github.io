@@ -25,6 +25,7 @@ function restore() {
     if (!g.player && !g.opening) g.opening = [null, null];
     if (g.opening && (g.opening.length !== 2 ||
       !g.opening.every(n => n === null || (Number.isInteger(n) && n >= 1 && n <= 6)))) return;
+    if (g.player && !g.opening?.every(Boolean)) g.opening = null;
     game = g;
     muted = !!saved.muted;
     upper = saved.upper === "white" ? "white" : "black";
