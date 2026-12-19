@@ -53,6 +53,20 @@ test("a tied opener requires both players to roll again", () => {
   assert.deepEqual(newGame(start).opening, [null, null]);
 });
 
+test("the round log keeps only confirmed positions and resolved cube offers", () => {
+  const start = roll(newGame(), [3, 1]);
+  const retry = undo(play(start, { from: 24, to: 21, die: 3 }));
+  const moved = play(play(retry, { from: 8, to: 5, die: 3 }), { from: 6, to: 5, die: 1 });
+  assert.deepEqual(moved.history, []);
+  const offered = offerDouble(confirmTurn(moved));
+  assert.equal(offered.history.length, 1);
+  assert.deepEqual(offered.history[0].points, start.points);
+  assert.deepEqual(offered.history[0].played.points, moved.points);
+  const end = answerDouble(offered, false);
+  assert.equal(end.history[1].response, "pass");
+  assert.deepEqual(newGame(end).history, []);
+});
+
 test("the higher opening die wins and both values must be played", () => {
   const first = newGame();
   for (const side of players) assert.equal(pipCount(first, side), 167);

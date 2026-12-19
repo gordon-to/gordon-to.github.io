@@ -15,7 +15,7 @@ export function newGame(previous) {
   }
   return {
     points, bar: emptyCounts(), off: emptyCounts(),
-    player: null, opening: [null, null], dice: [], moves: [],
+    player: null, opening: [null, null], dice: [], moves: [], history: [],
     cube: 1, owner: null, offered: false, result: null,
     number: previous ? previous.number + 1 : 1,
     scores: previous ? previous.scores : emptyCounts(),
@@ -154,8 +154,21 @@ function finish(game, kind, multiplier) {
   return { ...game, offered: false, result: { winner, kind, points }, scores };
 }
 
+function record(game, response = null) {
+  const { points, bar, player, owner, cube } = game.moves.reduce(undo, game);
+  const entry = { points, bar, player, owner, cube };
+  if (response) entry.response = response;
+  else {
+    entry.opening = !!game.opening;
+    entry.dice = game.dice.slice(0, 2);
+    entry.played = { points: game.points, bar: game.bar };
+  }
+  return { ...game, history: [...game.history, entry] };
+}
+
 export function confirmTurn(game) {
   if (game.result || !game.dice.length || legalMoves(game).length) return game;
+  game = record(game);
   if (game.off[game.player] < 15) {
     return { ...game, player: opponent(game.player), opening: null, dice: [], moves: [] };
   }
@@ -178,6 +191,7 @@ export function offerDouble(game) {
 
 export function answerDouble(game, take) {
   if (!game.offered) return game;
+  game = record(game, take ? "take" : "pass");
   if (!take) return finish(game, "Double declined", 1);
   return { ...game, offered: false, cube: game.cube * 2, owner: opponent(game.player) };
 }
