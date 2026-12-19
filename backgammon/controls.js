@@ -1,4 +1,4 @@
-import { canDouble, opponent, pipCount, players, remainingDice } from "./game.mjs";
+import { canDouble, opponent, pipCount, players, remainingDice, roll, rollOpeningDie } from "./game.mjs?v=2";
 
 export const $ = selector => document.querySelector(selector);
 export const name = side => side === "white" ? "White" : "Black";
@@ -27,19 +27,26 @@ function showPlayers(game, upper) {
 
 function showDice(game, moves, from, selected) {
   const rolled = game.dice.length > 0;
-  const values = rolled ? game.dice : [5, 3];
+  const opening = !game.player || game.opening?.every(Boolean);
+  const values = rolled ? game.dice : opening ? game.opening : [null, null];
+  const tie = !game.player && values[0] === values[1];
   const left = remainingDice(game);
   const row = $("#dice");
   row.classList.toggle("doubles", values.length > 2);
-  row.classList.toggle("unrolled", !rolled);
+  row.classList.toggle("opening", !!opening);
   row.innerHTML = values.map((value, index) => {
-    const side = game.player || players[index];
+    const side = opening ? players[index] : game.player;
     const used = values.length === 4 ? index < game.moves.length : rolled && !left.includes(value);
-    const allowed = !rolled || (!used && moves.some(m => m.die === value && (!from || from === m.from)));
-    const choose = selected === value && !used;
-    const label = !rolled ? `Roll both dice, die ${index + 1}` : `Die ${value}${used ? ", used" : ""}`;
+    const allowed = rolled ? !used && moves.some(m => m.die === value && (!from || from === m.from)) : !value || tie;
+    const choose = rolled && selected === value && !used;
+    const description = opening ? name(side) + " die" : "Die";
+    const label = !rolled && allowed ? (opening ? "Roll " + description : "Roll both dice") :
+      `${description} ${value}${used ? ", used" : ""}`;
     return `<button class="die ${side}${used ? " used" : ""}" aria-label="${label}"
-      data-die="${value}" aria-pressed="${choose}" ${allowed ? "" : "disabled"}>${face(value)}</button>`;
+      data-side="${side}" data-die="${value ?? ""}" aria-pressed="${choose}" ${allowed ? "" : "disabled"}>
+      ${value ? face(value) : '<span class="unknown">?</span>'}
+      ${opening ? `<span class="die-label">${name(side)}</span>` : ""}
+    </button>`;
   }).join("");
   row.hidden = !!game.result || game.offered;
 }
@@ -47,7 +54,12 @@ function showDice(game, moves, from, selected) {
 function hint(game, moves, from, die) {
   if (game.result) return `${game.result.kind} · +${game.result.points} ${game.result.points === 1 ? "pt" : "pts"}`;
   if (game.offered) return `Double to ${game.cube * 2} points?`;
-  if (!game.player) return "Higher die goes first.";
+  if (!game.player) {
+    const [white, black] = game.opening;
+    if (white && white === black) return "Both players roll again.";
+    if (white || black) return `${white ? "White" : "Black"} rolled ${white || black}.`;
+    return "One die each. High roll starts.";
+  }
   if (!game.dice.length) {
     if (game.owner) return `${name(game.owner)} owns the cube.`;
     return "Roll or offer a double.";
@@ -61,6 +73,9 @@ function hint(game, moves, from, die) {
   if (from) return "Tap a highlighted destination.";
   if (game.bar[game.player]) return "Enter from the center bar.";
   if (die) return `Tap a checker to move ${die}.`;
+  if (game.opening && !game.moves.length) {
+    return `${Math.max(...game.dice)} beats ${Math.min(...game.dice)}. Play both dice.`;
+  }
   if (game.dice.length === 4) {
     const left = remainingDice(game).length;
     return `Doubles · ${left} ${left === 1 ? "move" : "moves"} left`;
@@ -71,10 +86,17 @@ function hint(game, moves, from, die) {
 export function drawControls(game, upper, moves, from, die) {
   showPlayers(game, upper);
   showDice(game, moves, from, die);
-  $("#game-number").textContent = "Game " + game.number;
-  $("#title").textContent = game.result ? `${name(game.player)} wins!` :
-    game.offered ? `${name(opponent(game.player))}’s choice` :
-    game.player ? `${name(game.player)}’s turn` : "Opening roll";
+  $("#game-number").textContent = "Game " + String(game.number).padStart(2, "0");
+  const [white, black] = game.opening || [];
+  const pending = !game.player && white !== black;
+  const next = pending && white ? "Black" : "White";
+  const title = $("#title");
+  if (game.result) title.textContent = `${name(game.player)} wins!`;
+  else if (game.offered) title.textContent = `${name(opponent(game.player))}’s choice`;
+  else if (game.player && game.opening) title.textContent = name(game.player) + " starts";
+  else if (game.player) title.textContent = name(game.player) + "’s turn";
+  else if (pending) title.textContent = next + " to roll";
+  else title.textContent = white ? "Tie on " + white : "Roll for first";
   $("#hint").textContent = hint(game, moves, from, die);
   const controls = $("#controls");
   if (game.result) {
@@ -82,8 +104,8 @@ export function drawControls(game, upper, moves, from, die) {
   } else if (game.offered) {
     controls.innerHTML = button("answer", "Respond to double", "cube", true);
   } else if (!game.dice.length) {
-    controls.innerHTML = button("throw", "Roll dice", "roll", true) +
-      button("manual", "Set dice", "edit") +
+    controls.innerHTML = button("throw", game.player ? "Roll dice" : "Roll for " + next, "roll", true) +
+      button("manual", pending ? "Set die" : "Set dice", "edit") +
       (canDouble(game) ? button("double", "Double", "cube") : "");
   } else {
     const pass = !moves.length && !game.moves.length;
@@ -113,16 +135,20 @@ export function modal(title, content, choices = [], canClose = true) {
 }
 
 export function chooseDice(game, use) {
-  const pair = [null, null];
+  const pending = !game.player && game.opening[0] !== game.opening[1];
+  const pair = pending ? [...game.opening] : [null, null];
+  const missing = pair.indexOf(null);
   const rows = players.map((side, i) => {
+    if (pair[i]) return "";
     const label = game.player ? ["First die", "Second die"][i] : name(side);
     const dice = pips.slice(1).map((_, j) =>
       `<button class="die ${game.player || side}" data-value="${j + 1}"
         aria-label="${label}, ${j + 1}" aria-pressed="false">${face(j + 1)}</button>`).join("");
     return `<h3>${label}</h3><div class="picker" data-index="${i}">${dice}</div>`;
   });
-  modal("Set dice", rows.join("") + '<p id="error" role="status"></p>',
-    [["Cancel"], ["Use dice", () => use(pair)]]);
+  const submit = () => use(pending ? rollOpeningDie(game, players[missing], pair[missing]) : roll(game, pair));
+  modal(pending ? "Set die" : "Set dice", rows.join("") + '<p id="error" role="status"></p>',
+    [["Cancel"], [pending ? "Use die" : "Use dice", submit]]);
   const apply = $("#choice-1");
   apply.disabled = true;
   for (const picker of dialog.querySelectorAll(".picker")) {
@@ -133,7 +159,7 @@ export function chooseDice(game, use) {
       for (const die of picker.children) die.setAttribute("aria-pressed", String(die === selected));
       const tie = !game.player && pair[0] === pair[1];
       $("#error").textContent = tie ? "Opening tie. Roll both dice again." : "";
-      apply.disabled = tie || pair.includes(null);
+      apply.disabled = (tie && !pending) || pair.includes(null);
     };
   }
 }

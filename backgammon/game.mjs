@@ -14,7 +14,7 @@ export function newGame(previous) {
   }
   return {
     points, bar: emptyCounts(), off: emptyCounts(),
-    player: null, dice: [], moves: [],
+    player: null, opening: [null, null], dice: [], moves: [],
     cube: 1, owner: null, offered: false, result: null,
     number: previous ? previous.number + 1 : 1,
     scores: previous ? previous.scores : emptyCounts(),
@@ -29,13 +29,30 @@ export function pipCount(game, player) {
   return pips;
 }
 
+const isDie = n => Number.isInteger(n) && n >= 1 && n <= 6;
+
+export function rollOpeningDie(game, player, value) {
+  if (game.player || !players.includes(player) || !isDie(value)) return game;
+  const pair = [...game.opening];
+  if (pair[0] === pair[1]) pair.fill(null);
+  const index = players.indexOf(player);
+  if (pair[index]) return game;
+  pair[index] = value;
+  if (pair.every(isDie) && pair[0] !== pair[1]) return roll(game, pair);
+  return { ...game, opening: pair };
+}
+
 export function roll(game, dice) {
   if (game.dice.length || game.offered || game.result) return game;
-  if (dice.length !== 2 || !dice.every(n => Number.isInteger(n) && n >= 1 && n <= 6)) return game;
+  if (dice.length !== 2 || !dice.every(isDie)) return game;
   const [white, black] = dice;
-  if (!game.player && white === black) return game;
-  const player = game.player || (white > black ? "white" : "black");
-  return { ...game, player, dice: white === black ? [...dice, ...dice] : [...dice] };
+  if (!game.player) {
+    if (white === black) return game;
+    const [first, second] = game.opening;
+    if (first !== second && ((first && white !== first) || (second && black !== second))) return game;
+    return { ...game, opening: [...dice], player: white > black ? "white" : "black", dice: [...dice] };
+  }
+  return { ...game, dice: white === black ? [...dice, ...dice] : [...dice] };
 }
 
 export function remainingDice({ dice, moves }) {
@@ -139,7 +156,7 @@ function finish(game, kind, multiplier) {
 export function confirmTurn(game) {
   if (game.result || !game.dice.length || legalMoves(game).length) return game;
   if (game.off[game.player] < 15) {
-    return { ...game, player: opponent(game.player), dice: [], moves: [] };
+    return { ...game, player: opponent(game.player), opening: null, dice: [], moves: [] };
   }
   const loser = opponent(game.player);
   if (game.off[loser]) return finish(game, "Single", 1);

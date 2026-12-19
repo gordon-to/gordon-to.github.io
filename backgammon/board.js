@@ -1,4 +1,4 @@
-import { opponent } from "./game.mjs";
+import { opponent } from "./game.mjs?v=2";
 
 const board = document.querySelector("#board");
 const cube = board.querySelector("#stake");

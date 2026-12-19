@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d302c">
+  <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="description" content="Play two-player backgammon on one screen. Roll or enter dice, undo moves and offer doubles.">
   <title>Backgammon</title>
-  <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="board.css">
-  <script type="module" src="app.js"></script>
+  <link rel="icon" href="mark.svg?v=2">
+  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="board.css?v=2">
+  <script type="module" src="app.js?v=2"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -48,7 +48,7 @@
   </svg>
   <main class="table">
     <header>
-      <h1><img src="mark.svg" width="40" height="40" alt="">Backgammon</h1>
+      <h1><svg aria-hidden="true" viewBox="0 0 16 24"><path d="M0 0h7l9 12-9 12H0l9-12z"/></svg>backgammon</h1>
       <nav aria-label="Game options">
         <button id="new" class="new" aria-label="New game" title="New game">
           <svg aria-hidden="true"><use href="#restart"/></svg><span>New game</span>
@@ -62,11 +62,9 @@
       <div class="frame">
         <div class="field left"></div>
         <div class="spine">
-          <span class="hinge"></span>
           <button class="bar top" data-spot="bar"></button>
           <button id="stake" aria-label="Doubling cube"></button>
           <button class="bar bottom" data-spot="bar"></button>
-          <span class="hinge"></span>
         </div>
         <div class="field right"></div>
         <div class="trays">
@@ -96,7 +94,7 @@
     <div id="choices"></div>
   </dialog>
   <template id="instructions">
-    <p>Two players share this screen. Roll one die each to start. The higher roll goes first and plays both dice. Roll again on a tie.</p>
+    <p>Two players share this screen. Tap your own die to roll for first. Either player can roll first. The higher roll starts and plays both dice. If you tie, both players roll again.</p>
     <h3>Moving checkers</h3>
     <p>White moves from 24 toward 1. Black moves from 1 toward 24. Use the arrows in the header to flip the board.</p>
     <p>Tap a die, then a checker to play that number. Or tap a checker, then a highlighted point. You can also drag a checker. Use <b>Set dice</b> to enter a physical roll.</p>

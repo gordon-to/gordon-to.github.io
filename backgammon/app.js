@@ -1,9 +1,9 @@
 import {
-  players, opponent, newGame, legalMoves, play, roll, undo, confirmTurn,
+  players, opponent, newGame, legalMoves, play, roll, rollOpeningDie, undo, confirmTurn,
   canDouble, offerDouble, answerDouble,
-} from "./game.mjs";
-import { drawBoard, bindBoard, animateMove } from "./board.js";
-import { $, name, drawControls, modal, chooseDice } from "./controls.js";
+} from "./game.mjs?v=2";
+import { drawBoard, bindBoard, animateMove } from "./board.js?v=2";
+import { $, name, drawControls, modal, chooseDice } from "./controls.js?v=2";
 
 const saveKey = "backgammon.v1";
 let game = newGame();
@@ -22,6 +22,9 @@ function restore() {
     if (!players.every(side => [g.scores, g.off, g.bar].every(row => Number.isInteger(row[side])))) return;
     if (![null, ...players].includes(g.player) || !Number.isInteger(g.cube) || !Number.isInteger(g.number)) return;
     if (!Array.isArray(g.moves) || !g.dice.every(n => Number.isInteger(n) && n >= 1 && n <= 6)) return;
+    if (!g.player && !g.opening) g.opening = [null, null];
+    if (g.opening && (g.opening.length !== 2 ||
+      !g.opening.every(n => n === null || (Number.isInteger(n) && n >= 1 && n <= 6)))) return;
     game = g;
     muted = !!saved.muted;
     upper = saved.upper === "white" ? "white" : "black";
@@ -69,15 +72,18 @@ function update(next) {
   if (game.offered) respond();
 }
 
-function throwDice() {
+function throwDice(side) {
   if (game.dice.length || game.result || game.offered) return;
   const random = () => 1 + Math.floor(Math.random() * 6);
-  const pair = [random(), random()];
-  while (!game.player && pair[0] === pair[1]) pair[1] = random();
-  update(roll(game, pair));
-  const row = $("#dice");
-  row.classList.add("rolling");
-  setTimeout(() => row.classList.remove("rolling"), 410);
+  if (!game.player) {
+    const [white, black] = game.opening;
+    side ??= white && !black ? "black" : "white";
+    update(rollOpeningDie(game, side, random()));
+    $("#dice ." + side).classList.add("rolling");
+  } else {
+    update(roll(game, [random(), random()]));
+    for (const button of document.querySelectorAll("#dice .die")) button.classList.add("rolling");
+  }
   sound("roll");
 }
 
@@ -131,7 +137,7 @@ bindBoard({
 $("#dice").onclick = e => {
   const button = e.target.closest(".die:not(:disabled)");
   if (!button) return;
-  if (!game.dice.length) return throwDice();
+  if (!game.dice.length) return throwDice(button.dataset.side);
   const value = Number(button.dataset.die);
   if (from) {
     const move = moves.find(m => m.from === from && m.die === value);
@@ -167,7 +173,7 @@ function respond() {
 
 const actions = {
   throw: throwDice,
-  manual: () => chooseDice(game, pair => update(roll(game, pair))),
+  manual: () => chooseDice(game, update),
   double,
   answer: respond,
   back: takeBack,

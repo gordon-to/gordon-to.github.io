@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   newGame, players, color, pipCount, legalMoves, roll, remainingDice, play, undo,
-  confirmTurn, canDouble, offerDouble, answerDouble,
+  confirmTurn, canDouble, offerDouble, answerDouble, rollOpeningDie,
 } from "../backgammon/game.mjs";
 
 function position(counts, player = "white", bar = {}) {
@@ -17,6 +17,40 @@ function position(counts, player = "white", bar = {}) {
   }
   return game;
 }
+
+test("each side rolls once, in either order, and the winner plays the opening pair", () => {
+  const pending = rollOpeningDie(newGame(), "black", 4);
+  assert.deepEqual(pending.opening, [null, 4]);
+  assert.equal(pending.player, null);
+  assert.equal(canDouble(pending), false);
+  assert.deepEqual(legalMoves(pending), []);
+  assert.equal(rollOpeningDie(pending, "black", 5), pending);
+  assert.equal(roll(pending, [3, 6]), pending);
+  const start = rollOpeningDie(pending, "white", 6);
+  assert.equal(start.player, "white");
+  assert.deepEqual(start.dice, [6, 4]);
+  assert.equal(rollOpeningDie(start, "black", 1), start);
+  const partial = play(start, { from: 8, to: 2, die: 6 });
+  assert.deepEqual(undo(partial), start);
+  const next = confirmTurn(play(partial, { from: 6, to: 2, die: 4 }));
+  assert.equal(next.player, "black");
+  assert.equal(next.opening, null);
+  assert.equal(canDouble(next), true);
+});
+
+test("a tied opener requires both players to roll again", () => {
+  const tied = rollOpeningDie(rollOpeningDie(newGame(), "white", 5), "black", 5);
+  assert.deepEqual(tied.opening, [5, 5]);
+  assert.equal(tied.player, null);
+  assert.deepEqual(tied.dice, []);
+  assert.equal(confirmTurn(tied), tied);
+  const again = rollOpeningDie(tied, "white", 2);
+  assert.deepEqual(again.opening, [2, null]);
+  const start = rollOpeningDie(again, "black", 4);
+  assert.equal(start.player, "black");
+  assert.deepEqual(start.dice, [2, 4]);
+  assert.deepEqual(newGame(start).opening, [null, null]);
+});
 
 test("the higher opening die wins and both values must be played", () => {
   const first = newGame();
