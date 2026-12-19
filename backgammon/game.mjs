@@ -1,4 +1,5 @@
 export const players = ["white", "black"];
+export const playerName = side => side === "white" ? "Blue" : "Violet";
 export const opponent = player => player === "white" ? "black" : "white";
 export const color = player => player === "white" ? 1 : -1;
 

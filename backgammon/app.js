@@ -1,9 +1,9 @@
 import {
-  players, opponent, newGame, legalMoves, play, roll, rollOpeningDie, undo, confirmTurn,
+  players, playerName as name, opponent, newGame, legalMoves, play, roll, rollOpeningDie, undo, confirmTurn,
   canDouble, offerDouble, answerDouble,
-} from "./game.mjs?v=2";
-import { drawBoard, bindBoard, animateMove } from "./board.js?v=2";
-import { $, name, drawControls, modal, chooseDice } from "./controls.js?v=2";
+} from "./game.mjs?v=3";
+import { drawBoard, bindBoard, animateMove } from "./board.js?v=3";
+import { $, drawControls, modal, menu, chooseDice } from "./controls.js?v=3";
 
 const saveKey = "backgammon.v1";
 let game = newGame();
@@ -70,21 +70,15 @@ function update(next) {
   from = die = null;
   save();
   draw();
-  if (game.offered) respond();
 }
 
 function throwDice(side) {
   if (game.dice.length || game.result || game.offered) return;
   const random = () => 1 + Math.floor(Math.random() * 6);
-  if (!game.player) {
-    const [white, black] = game.opening;
-    side ??= white && !black ? "black" : "white";
-    update(rollOpeningDie(game, side, random()));
-    $("#dice ." + side).classList.add("rolling");
-  } else {
-    update(roll(game, [random(), random()]));
-    for (const button of document.querySelectorAll("#dice .die")) button.classList.add("rolling");
-  }
+  const opening = !game.player;
+  update(opening ? rollOpeningDie(game, side, random()) : roll(game, [random(), random()]));
+  const selector = opening ? ".dice ." + side : ".dice .die";
+  for (const button of document.querySelectorAll(selector)) button.classList.add("rolling");
   sound("roll");
 }
 
@@ -135,11 +129,7 @@ bindBoard({
   },
 });
 
-$("#dice").onclick = e => {
-  const button = e.target.closest(".die:not(:disabled)");
-  if (!button) return;
-  if (!game.dice.length) return throwDice(button.dataset.side);
-  const value = Number(button.dataset.die);
+function selectDie(value) {
   if (from) {
     const move = moves.find(m => m.from === from && m.die === value);
     if (move) makeMove(move);
@@ -147,36 +137,49 @@ $("#dice").onclick = e => {
     die = value === die ? null : value;
     draw();
   }
-};
+}
 
 function double() {
+  if (game.offered || game.result) return;
+  const top = game.player === upper;
   if (canDouble(game)) {
-    modal("Offer a double?", `<p>${name(game.player)} can raise the stake from ${game.cube} to ${game.cube * 2}.
+    modal(top, "Offer a double?", `<p>${name(game.player)} can raise the stake from ${game.cube} to ${game.cube * 2}.
       ${name(opponent(game.player))} can take or pass.</p>`,
     [["Cancel"], ["Offer double", () => update(offerDouble(game))]]);
   } else {
     const owner = game.owner ? name(game.owner) + " owns the cube." : "The cube is centered.";
     const when = game.owner ? `Only ${name(game.owner)} can offer the next double, before rolling.` :
       "Either player can offer a double before rolling, after the opening turn.";
-    modal("Doubling cube", `<p>Current stake: ${game.cube}. ${owner}</p><p>${when}</p>`, [["Got it"]]);
+    modal(top, "Doubling cube", `<p>The stake is ${game.cube}. ${owner}</p><p>${when}</p>`, [["Got it"]]);
   }
 }
 
-function respond() {
-  const other = name(opponent(game.player));
-  const current = game.cube === 1 ? "1 point" : game.cube + " points";
-  modal(other + ", take or pass?", `<p>${name(game.player)} offers a double to ${game.cube * 2} points.</p>
-    <p>Take to own the cube and keep playing. Pass to concede ${current}.</p>`, [
-    ["Pass", () => update(answerDouble(game, false))],
-    ["Take", () => update(answerDouble(game, true))],
-  ], false);
+function settings(side) {
+  const top = side === upper;
+  menu(top, muted, {
+    new: () => modal(top, "New game?", "<p>Start over with a fresh board and reset both scores?</p>",
+      [["Cancel"], ["New game", () => update(newGame())]]),
+    switch: () => {
+      upper = opponent(upper);
+      draw();
+      save();
+    },
+    sound: () => {
+      muted = !muted;
+      save();
+      sound("move");
+    },
+    help: () => modal(top, "How to play", $("#instructions").innerHTML, [["Got it"]]),
+  });
 }
 
 const actions = {
+  menu: settings,
   throw: throwDice,
-  manual: () => chooseDice(game, update),
+  manual: side => chooseDice(game, side, side === upper, update),
   double,
-  answer: respond,
+  take: () => update(answerDouble(game, true)),
+  pass: () => update(answerDouble(game, false)),
   back: takeBack,
   confirm: () => {
     update(confirmTurn(game));
@@ -184,34 +187,19 @@ const actions = {
   },
   next: () => update(newGame(game)),
 };
-$("#controls").onclick = e => {
-  const action = e.target.closest("button:not(:disabled)")?.id;
-  if (action) actions[action]();
-};
-$("#stake").onclick = double;
-$("#new").onclick = () => {
-  modal("New game?", "<p>Start over with a fresh board and reset both scores?</p>",
-    [["Cancel"], ["New game", () => update(newGame())]]);
-};
-$("#flip").onclick = () => {
-  upper = opponent(upper);
-  draw();
-  save();
-};
-$("#guide").onclick = () => modal("How to play", $("#instructions").innerHTML, [["Got it"]]);
-
-function showSound() {
-  const label = muted ? "Enable sound" : "Mute sound";
-  $("#audio").title = label;
-  $("#audio").setAttribute("aria-label", label);
-  $("#audio use").setAttribute("href", muted ? "#muted" : "#sound");
+for (const seat of document.querySelectorAll(".seat")) {
+  seat.onclick = e => {
+    const button = e.target.closest("button:not(:disabled)");
+    if (!button) return;
+    if (button.classList.contains("die")) {
+      if (game.dice.length) selectDie(Number(button.dataset.die));
+      else throwDice(seat.id);
+    } else {
+      actions[button.dataset.action](seat.id);
+    }
+  };
 }
-$("#audio").onclick = () => {
-  muted = !muted;
-  showSound();
-  save();
-  sound("move");
-};
+$("#stake").onclick = double;
 
 document.addEventListener("keydown", e => {
   if ($("dialog").open) return;
@@ -226,5 +214,4 @@ document.addEventListener("keydown", e => {
 });
 
 restore();
-showSound();
 update(game);

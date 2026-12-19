@@ -7,13 +7,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="description" content="Play two-player backgammon on one screen. Roll or enter dice, undo moves and offer doubles.">
   <title>Backgammon</title>
-  <link rel="icon" href="mark.svg?v=2">
-  <link rel="stylesheet" href="style.css?v=2">
-  <link rel="stylesheet" href="board.css?v=2">
-  <script type="module" src="app.js?v=2"></script>
+  <link rel="icon" href="mark.svg?v=3">
+  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="board.css?v=3">
+  <script type="module" src="app.js?v=3"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
     <symbol id="restart" viewBox="0 0 24 24">
       <path d="M3.5 9a9 9 0 1 1 .6 7.4M3.5 3.5V9H9"/>
     </symbol>
@@ -46,24 +47,14 @@
     <symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   </svg>
-  <main class="table">
-    <header>
-      <h1><svg aria-hidden="true" viewBox="0 0 16 24"><path d="M0 0h7l9 12-9 12H0l9-12z"/></svg>backgammon</h1>
-      <nav aria-label="Game options">
-        <button id="new" class="new" aria-label="New game" title="New game">
-          <svg aria-hidden="true"><use href="#restart"/></svg><span>New game</span>
-        </button>
-        <button id="flip" aria-label="Flip board" title="Flip board"><svg aria-hidden="true"><use href="#rotate"/></svg></button>
-        <button id="audio" aria-label="Mute sound" title="Mute sound"><svg aria-hidden="true"><use href="#sound"/></svg></button>
-        <button id="guide" aria-label="How to play" title="How to play"><svg aria-hidden="true"><use href="#help"/></svg></button>
-      </nav>
-    </header>
+  <main class="table" aria-label="Backgammon">
+    <section class="seat" id="black" aria-label="Violet player"></section>
     <section id="board" aria-label="Backgammon board">
       <div class="frame">
         <div class="field left"></div>
         <div class="spine">
           <button class="bar top" data-spot="bar"></button>
-          <button id="stake" aria-label="Doubling cube"></button>
+          <button id="stake" aria-label="Doubling cube"><span></span><span></span></button>
           <button class="bar bottom" data-spot="bar"></button>
         </div>
         <div class="field right"></div>
@@ -73,17 +64,7 @@
         </div>
       </div>
     </section>
-    <section class="player" id="black" aria-label="Black"></section>
-    <section class="player" id="white" aria-label="White"></section>
-    <section class="turn" aria-label="Turn controls">
-      <div class="turn-copy" role="status">
-        <div class="eyebrow"><span id="game-number"></span></div>
-        <h2 id="title"></h2>
-        <p id="hint"></p>
-      </div>
-      <div id="dice" role="group" aria-label="Dice"></div>
-      <div id="controls"></div>
-    </section>
+    <section class="seat" id="white" aria-label="Blue player"></section>
     <noscript>Turn on JavaScript to play backgammon.</noscript>
   </main>
 
@@ -94,15 +75,15 @@
     <div id="choices"></div>
   </dialog>
   <template id="instructions">
-    <p>Two players share this screen. Tap your own die to roll for first. Either player can roll first. The higher roll starts and plays both dice. If you tie, both players roll again.</p>
+    <p>Sit at opposite edges of the iPad. Roll one die each from your own side. The higher roll starts and plays both dice. If you tie, both players roll again.</p>
     <h3>Moving checkers</h3>
-    <p>White moves from 24 toward 1. Black moves from 1 toward 24. Use the arrows in the header to flip the board.</p>
+    <p>Blue moves from 24 toward 1. Violet moves from 1 toward 24. Each player finishes on the row nearest them. Choose <b>Switch seats</b> in either menu to swap sides.</p>
     <p>Tap a die, then a checker to play that number. Or tap a checker, then a highlighted point. You can also drag a checker. Use <b>Set dice</b> to enter a physical roll.</p>
     <p>Play both dice when possible, or the higher die if only one can be used and either fits. Doubles give four moves. Tap <b>Undo</b> to take back moves until you confirm the turn.</p>
     <h3>Hits and the bar</h3>
     <p>Two or more opposing checkers block a point. Landing on a lone opponent sends it to the center bar. Enter from the bar before moving any other checker.</p>
     <h3>Bearing off</h3>
-    <p>Get all 15 checkers home (1–6 for White, 19–24 for Black), then move them into your tray. An exact roll bears off a checker. A larger roll can take your farthest one off. The first to bear off all 15 wins.</p>
+    <p>Get all 15 checkers home (1–6 for Blue, 19–24 for Violet), then move them into your tray. An exact roll bears off a checker. A larger roll can take your farthest one off. The first to bear off all 15 wins.</p>
     <h3>Doubling and points</h3>
     <p>Before rolling, tap <b>Double</b> or the cube. Passing gives the player offering the double the current stake. Taking doubles the stake and gives the accepting player the right to offer the next double.</p>
     <p>A win earns the cube value. If the loser has none off, a gammon earns twice that. A backgammon earns three times if the loser also has a checker on the bar or in the winner’s home.</p>

@@ -1,4 +1,4 @@
-import { opponent } from "./game.mjs?v=2";
+import { opponent, playerName } from "./game.mjs?v=3";
 
 const board = document.querySelector("#board");
 const cube = board.querySelector("#stake");
@@ -22,7 +22,8 @@ const pieceAt = (spot, side) => {
 function stack(side, count) {
   if (!count) return "";
   const slots = Array.from({ length: count }, (_, i) => {
-    const total = i === count - 1 && count > 5 ? `<b class="count">${count}</b>` : "";
+    const total = i === count - 1 && count > 5 ?
+      `<b class="count"><span>${count}</span><span>${count}</span></b>` : "";
     return `<span class="slot"><span class="piece ${side}">${total}</span></span>`;
   });
   return `<span class="stack">${slots.join("")}</span>`;
@@ -38,10 +39,11 @@ function fill(button, name, side, count, label = "") {
   const contents = tray ? `<span class="edge ${side}"></span>`.repeat(count) : stack(side, count);
   button.innerHTML = label + contents;
   const subject = tray ? "Bear off" : name === "bar" ? "Bar" : "Point " + name;
-  button.dataset.label = subject + ", " + (count || side ? `${count} ${side}` : "empty");
+  button.dataset.label = subject + ", " + (side ? `${count} ${playerName(side)}` : "empty");
 }
 
 export function drawBoard(game, upper, moves, from, die) {
+  board.classList.toggle("top-turn", game.player === upper);
   for (const { point, number } of points) {
     const id = upper === "black" ? number : 25 - number;
     const value = game.points[id];
@@ -71,10 +73,11 @@ export function drawBoard(game, upper, moves, from, die) {
     spot.setAttribute("aria-label", spot.dataset.label + action);
   }
 
-  cube.textContent = game.cube;
+  for (const label of cube.children) label.textContent = game.cube;
+  cube.disabled = !!game.result || game.offered;
   cube.classList.toggle("owned", !!game.owner);
   cube.classList.toggle("upper", game.owner === upper);
-  const owner = game.owner ? "owned by " + game.owner : "centered";
+  const owner = game.owner ? "owned by " + playerName(game.owner) : "centered";
   cube.title = `Doubling cube, ${game.cube}, ${owner}`;
   cube.setAttribute("aria-label", cube.title);
 }
