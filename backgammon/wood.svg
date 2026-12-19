@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="356">
+  <filter id="rings" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".007 .32" numOctaves="3" stitchTiles="stitch" result="fibers"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".006 .018" numOctaves="2" stitchTiles="stitch" result="warp"/>
+    <feDisplacementMap in="fibers" in2="warp" scale="9" xChannelSelector="R" yChannelSelector="B"/>
+    <feColorMatrix values=".63 .63 .63 0 -.47  .63 .63 .63 0 -.47  .63 .63 .63 0 -.47  0 0 0 0 .43"/>
+  </filter>
+  <path filter="url(#rings)" d="M0 0h700v356H0z"/>
+</svg>

@@ -1,0 +1,223 @@
+import {
+  players, opponent, newGame, legalMoves, play, roll, undo, confirmTurn,
+  canDouble, offerDouble, answerDouble,
+} from "./game.mjs";
+import { drawBoard, bindBoard, animateMove } from "./board.js";
+import { $, name, drawControls, modal, chooseDice } from "./controls.js";
+
+const saveKey = "backgammon.v1";
+let game = newGame();
+let upper = "black";
+let muted = false;
+let from = null;
+let die = null;
+let moves = [];
+let audio;
+
+function restore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(saveKey));
+    const g = saved?.game;
+    if (!g || g.points.length !== 25 || !g.points.every(v => Number.isInteger(v) && Math.abs(v) <= 15)) return;
+    if (!players.every(side => [g.scores, g.off, g.bar].every(row => Number.isInteger(row[side])))) return;
+    if (![null, ...players].includes(g.player) || !Number.isInteger(g.cube) || !Number.isInteger(g.number)) return;
+    if (!Array.isArray(g.moves) || !g.dice.every(n => Number.isInteger(n) && n >= 1 && n <= 6)) return;
+    game = g;
+    muted = !!saved.muted;
+    upper = saved.upper === "white" ? "white" : "black";
+  } catch { /* Storage may be unavailable in private browsing. */ }
+}
+
+function save() {
+  try {
+    localStorage.setItem(saveKey, JSON.stringify({ game, upper, muted }));
+  } catch { /* Play can continue in memory. */ }
+}
+
+function sound(type) {
+  if (muted || !window.AudioContext) return;
+  audio ??= new AudioContext();
+  if (audio.state === "suspended") audio.resume();
+  const hits = type === "roll" ? [0, .05, .08, .15, .21, .3] : type === "confirm" ? [0, .095] : [0];
+  hits.forEach((delay, i) => {
+    const tone = audio.createOscillator();
+    const gain = audio.createGain();
+    const at = audio.currentTime + delay;
+    const pitch = type === "confirm" ? [440, 660][i] : 490 + 130 * (i % 3);
+    tone.type = type === "confirm" ? "sine" : "triangle";
+    tone.frequency.setValueAtTime(pitch, at);
+    if (type !== "confirm") tone.frequency.exponentialRampToValueAtTime(120, at + .046);
+    gain.gain.setValueAtTime(.13, at);
+    gain.gain.exponentialRampToValueAtTime(.0001, at + (type === "confirm" ? .28 : .06));
+    tone.connect(gain).connect(audio.destination);
+    tone.start(at);
+    tone.stop(at + .29);
+  });
+}
+
+function draw() {
+  drawBoard(game, upper, moves, from, die);
+  drawControls(game, upper, moves, from, die);
+}
+
+function update(next) {
+  game = next;
+  moves = legalMoves(game);
+  from = die = null;
+  save();
+  draw();
+  if (game.offered) respond();
+}
+
+function throwDice() {
+  if (game.dice.length || game.result || game.offered) return;
+  const random = () => 1 + Math.floor(Math.random() * 6);
+  const pair = [random(), random()];
+  while (!game.player && pair[0] === pair[1]) pair[1] = random();
+  update(roll(game, pair));
+  const row = $("#dice");
+  row.classList.add("rolling");
+  setTimeout(() => row.classList.remove("rolling"), 410);
+  sound("roll");
+}
+
+function makeMove(move, drag = false) {
+  const next = play(game, move);
+  if (drag) update(next);
+  else animateMove(move, game.player, () => update(next));
+  sound("move");
+}
+
+function takeBack() {
+  const move = game.moves.at(-1);
+  if (move && !game.result) {
+    animateMove(move, game.player, () => update(undo(game)), true);
+    sound("move");
+  }
+}
+
+function destination(to, side) {
+  if (!from || (to === "off" && side !== game.player)) return;
+  const options = moves.filter(m => m.from === from && m.to === to);
+  return options.find(m => m.die === die) || options[0];
+}
+
+bindBoard({
+  tap(id, side) {
+    const target = destination(id, side);
+    if (target) return makeMove(target);
+    const available = moves.filter(m => m.from === id && side === game.player);
+    if (die) {
+      const move = available.find(m => m.die === die);
+      if (move) return makeMove(move);
+    }
+    from = available.length && from !== id ? id : null;
+    die = null;
+    draw();
+  },
+  select(id) {
+    from = id;
+    die = null;
+    draw();
+  },
+  drop(id, side) {
+    const move = destination(id, side);
+    if (move) return makeMove(move, true);
+    from = null;
+    draw();
+  },
+});
+
+$("#dice").onclick = e => {
+  const button = e.target.closest(".die:not(:disabled)");
+  if (!button) return;
+  if (!game.dice.length) return throwDice();
+  const value = Number(button.dataset.die);
+  if (from) {
+    const move = moves.find(m => m.from === from && m.die === value);
+    if (move) makeMove(move);
+  } else {
+    die = value === die ? null : value;
+    draw();
+  }
+};
+
+function double() {
+  if (canDouble(game)) {
+    modal("Offer a double?", `<p>${name(game.player)} can raise the stake from ${game.cube} to ${game.cube * 2}.
+      ${name(opponent(game.player))} can take or pass.</p>`,
+    [["Cancel"], ["Offer double", () => update(offerDouble(game))]]);
+  } else {
+    const owner = game.owner ? name(game.owner) + " owns the cube." : "The cube is centered.";
+    const when = game.owner ? `Only ${name(game.owner)} can offer the next double, before rolling.` :
+      "Either player can offer a double before rolling, after the opening turn.";
+    modal("Doubling cube", `<p>Current stake: ${game.cube}. ${owner}</p><p>${when}</p>`, [["Got it"]]);
+  }
+}
+
+function respond() {
+  const other = name(opponent(game.player));
+  const current = game.cube === 1 ? "1 point" : game.cube + " points";
+  modal(other + ", take or pass?", `<p>${name(game.player)} offers a double to ${game.cube * 2} points.</p>
+    <p>Take to own the cube and keep playing. Pass to concede ${current}.</p>`, [
+    ["Pass", () => update(answerDouble(game, false))],
+    ["Take", () => update(answerDouble(game, true))],
+  ], false);
+}
+
+const actions = {
+  throw: throwDice,
+  manual: () => chooseDice(game, pair => update(roll(game, pair))),
+  double,
+  answer: respond,
+  back: takeBack,
+  confirm: () => {
+    update(confirmTurn(game));
+    sound("confirm");
+  },
+  next: () => update(newGame(game)),
+};
+$("#controls").onclick = e => {
+  const action = e.target.closest("button:not(:disabled)")?.id;
+  if (action) actions[action]();
+};
+$("#stake").onclick = double;
+$("#new").onclick = () => {
+  modal("New game?", "<p>Start over with a fresh board and reset both scores?</p>",
+    [["Cancel"], ["New game", () => update(newGame())]]);
+};
+$("#flip").onclick = () => {
+  upper = opponent(upper);
+  draw();
+  save();
+};
+$("#guide").onclick = () => modal("How to play", $("#instructions").innerHTML, [["Got it"]]);
+
+function showSound() {
+  const label = muted ? "Enable sound" : "Mute sound";
+  $("#audio").title = label;
+  $("#audio").setAttribute("aria-label", label);
+  $("#audio use").setAttribute("href", muted ? "#muted" : "#sound");
+}
+$("#audio").onclick = () => {
+  muted = !muted;
+  showSound();
+  save();
+  sound("move");
+};
+
+document.addEventListener("keydown", e => {
+  if ($("dialog").open) return;
+  if (e.key === "Escape") {
+    from = die = null;
+    draw();
+  }
+  if (e.key === "z" && (e.metaKey || e.ctrlKey)) {
+    e.preventDefault();
+    takeBack();
+  }
+});
+
+restore();
+showSound();
+update(game);
