@@ -1,6 +1,7 @@
 import {
   canDouble, opponent, pipCount, players, playerName as name, remainingDice, roll, rollOpeningDie,
-} from "./game.mjs?v=3";
+} from "./game.mjs?v=4";
+import { headline } from "./review.js?v=4";
 
 export const $ = selector => document.querySelector(selector);
 const icon = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
@@ -91,7 +92,7 @@ function message(game, side, active, moves, from, die) {
 }
 
 function actions(game, side, active, moves) {
-  if (game.result) return button("next", "Next game", "restart", true);
+  if (game.result) return button("analysis", "Analysis") + button("next", "Next game", "restart", true);
   if (!active) return profile(game, opponent(side));
   if (game.offered) return button("pass", "Pass") + button("take", "Take", "check", true);
   if (!game.dice.length) {
@@ -117,7 +118,7 @@ export function drawControls(game, upper, moves, from, die) {
       ${profile(game, side)}
       ${score(game, side)}
       <div class="turn-copy" role="status"><h2>${title}</h2><p>${hint}</p></div>
-      ${dice(game, side, moves, from, die, active)}
+      ${game.result ? headline(game, side) : dice(game, side, moves, from, die, active)}
       <div class="controls">${actions(game, side, active, moves)}</div>`;
   }
 }

@@ -1,9 +1,10 @@
 import {
   players, playerName as name, opponent, newGame, legalMoves, play, roll, rollOpeningDie, undo, confirmTurn,
   canDouble, offerDouble, answerDouble,
-} from "./game.mjs?v=3";
-import { drawBoard, bindBoard, animateMove } from "./board.js?v=3";
-import { $, drawControls, modal, menu, chooseDice } from "./controls.js?v=3";
+} from "./game.mjs?v=4";
+import { drawBoard, bindBoard, animateMove } from "./board.js?v=4";
+import { $, drawControls, modal, menu, chooseDice } from "./controls.js?v=4";
+import { trackRound, reportBody } from "./review.js?v=4";
 
 const saveKey = "backgammon.v1";
 let game = newGame();
@@ -26,6 +27,10 @@ function restore() {
     if (g.opening && (g.opening.length !== 2 ||
       !g.opening.every(n => n === null || (Number.isInteger(n) && n >= 1 && n <= 6)))) return;
     if (g.player && !g.opening?.every(Boolean)) g.opening = null;
+    if (!Array.isArray(g.history)) {
+      g.history = [];
+      g.partial = !!g.player && !g.opening;
+    }
     game = g;
     muted = !!saved.muted;
     upper = saved.upper === "white" ? "white" : "black";
@@ -64,10 +69,25 @@ function draw() {
   drawControls(game, upper, moves, from, die);
 }
 
+function refreshReport() {
+  if (!game.result) return;
+  drawControls(game, upper, moves, from, die);
+  if ($("dialog").open && $("#report")) $("#report").innerHTML = reportBody(game);
+}
+
+function analysis(side) {
+  modal(side === upper, "Round analysis", '<div id="report" aria-live="polite">' + reportBody(game) + '</div>',
+    [["Back to board"]]);
+  $("#report").onclick = e => {
+    if (e.target.closest("[data-retry]")) trackRound(game.history, refreshReport);
+  };
+}
+
 function update(next) {
   game = next;
   moves = legalMoves(game);
   from = die = null;
+  trackRound(game.history, refreshReport);
   save();
   draw();
 }
@@ -175,6 +195,7 @@ function settings(side) {
 
 const actions = {
   menu: settings,
+  analysis,
   throw: throwDice,
   manual: side => chooseDice(game, side, side === upper, update),
   double,
