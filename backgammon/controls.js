@@ -97,7 +97,6 @@ function actions(game, side, active, moves) {
   if (game.offered) return button("pass", "Pass") + button("take", "Take", "check", true);
   if (!game.dice.length) {
     return (canDouble(game) ? button("double", "Double", "cube") : "") +
-      button("manual", game.player ? "Set dice" : "Set die", "edit") +
       button("throw", "Roll", "roll", true);
   }
   const pass = !moves.length && !game.moves.length;
@@ -161,32 +160,6 @@ export function menu(top, muted, handlers) {
     item.onclick = () => {
       dialog.close();
       handlers[item.dataset.action]();
-    };
-  }
-}
-
-export function chooseDice(game, side, top, use) {
-  const opening = !game.player;
-  const pair = opening ? [null] : [null, null];
-  const rows = pair.map((_, i) => {
-    const label = opening ? name(side) : ["First die", "Second die"][i];
-    const dice = pips.slice(1).map((_, j) =>
-      `<button class="die ${side}" data-value="${j + 1}"
-        aria-label="${label}, ${j + 1}" aria-pressed="false">${face(j + 1)}</button>`).join("");
-    return `<h3>${label}</h3><div class="picker" data-index="${i}">${dice}</div>`;
-  });
-  const submit = () => use(pair);
-  modal(top, opening ? "Set die" : "Set dice", rows.join(""),
-    [["Cancel"], [opening ? "Use die" : "Use dice", submit]]);
-  const apply = $("#choices").lastElementChild;
-  apply.disabled = true;
-  for (const picker of dialog.querySelectorAll(".picker")) {
-    picker.onclick = e => {
-      const selected = e.target.closest(".die");
-      if (!selected) return;
-      pair[picker.dataset.index] = Number(selected.dataset.value);
-      for (const die of picker.children) die.setAttribute("aria-pressed", String(die === selected));
-      apply.disabled = pair.includes(null);
     };
   }
 }

@@ -2,7 +2,7 @@ import {
   players, playerName as name, opponent, newGame, legalMoves, canDouble,
 } from "./game.mjs?v=8";
 import { drawBoard, bindBoard, animateMove } from "./board.js?v=7";
-import { $, drawControls, modal, menu, chooseDice } from "./controls.js?v=8";
+import { $, drawControls, modal, menu } from "./controls.js?v=9";
 import { openReplay } from "./replay.js?v=1";
 import { applyAction } from "./turn-action.mjs?v=2";
 import { connectedGame } from "./session.mjs?v=2";
@@ -316,7 +316,6 @@ const actions = {
   replay: side => replay(side, game),
   analysis,
   throw: throwDice,
-  manual: side => chooseDice(game, side, rotateDialog(side), dice => act(side, { type: "roll", dice })),
   double,
   take: side => act(side, { type: "take" }),
   pass: side => act(side, { type: "pass" }),

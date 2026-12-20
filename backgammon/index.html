@@ -13,17 +13,17 @@
     } catch {}
   </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="description" content="Play backgammon on one screen or pair two devices on the same Wi-Fi. Roll or enter dice, offer doubles, and review each round.">
+  <meta name="description" content="Play backgammon on one screen or pair two devices on the same Wi-Fi. Roll dice, offer doubles, and review each round.">
   <title>Backgammon</title>
   <link rel="icon" href="mark.svg?v=3">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <link rel="stylesheet" href="review.css?v=7">
   <link rel="stylesheet" href="board.css?v=7">
   <link rel="stylesheet" href="pairing.css?v=7">
   <script defer src="qr/qrcode.js?v=1"></script>
   <script defer src="qr/jsQR.js?v=1"></script>
   <link rel="stylesheet" href="replay.css?v=1">
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -48,9 +48,6 @@
     <symbol id="roll" viewBox="0 0 24 24">
       <rect x="2" y="10" width="12" height="12" rx="2.5"/>
       <path d="m6 7 4-4a2.8 2.8 0 0 1 4 0l7 7a2.8 2.8 0 0 1 0 4l-4 4M5.5 13.5h.01M10.5 18.5h.01M8 16h.01M12 6h.01M18 12h.01"/>
-    </symbol>
-    <symbol id="edit" viewBox="0 0 24 24">
-      <path d="M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M9 15l1-4 9-9 3 3-9 9z"/>
     </symbol>
     <symbol id="cube" viewBox="0 0 24 24">
       <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>
@@ -110,7 +107,7 @@
     <p>On the same Wi-Fi, choose <b>Play on same Wi-Fi</b> and host as Blue. The other player scans the join QR with their phone camera, opens the link, and taps <b>Join game</b> to play as Violet. Scan their reply inside the host game. Keep both pages open. Leaving ends the Wi-Fi game and restores each device’s tabletop board.</p>
     <h3>Moving checkers</h3>
     <p>Blue moves from 24 toward 1. Violet moves from 1 toward 24. Each player finishes on the row nearest them. Choose <b>Flip board</b> to switch your view without changing player colors.</p>
-    <p>Tap a die, then a checker to play that number. Or tap a checker, then a highlighted point. You can also drag a checker. Use <b>Set dice</b> to enter a physical roll.</p>
+    <p>Tap a die, then a checker to play that number. Or tap a checker, then a highlighted point. You can also drag a checker.</p>
     <p>Play both dice when possible, or the higher die if only one can be used and either fits. Doubles give four moves. Tap <b>Undo</b> to take back moves until you confirm the turn.</p>
     <h3>Hits and the bar</h3>
     <p>Two or more opposing checkers block a point. Landing on a lone opponent sends it to the center bar. Enter from the bar before moving any other checker.</p>
