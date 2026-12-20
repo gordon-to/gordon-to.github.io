@@ -1,0 +1,267 @@
+:root {
+  --ink: #14343c;
+  --soft: #53686c;
+  --accent: #006e63;
+  --green: #128e7e;
+  --faint: #e4f3ee;
+  --line: #d9e2dc;
+  --page: #f5f6f2;
+  --serif: Georgia, "Times New Roman", serif;
+  color: var(--ink);
+  background: var(--page);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* {box-sizing: border-box}
+body, h1, p, figure {margin: 0}
+.icons, [hidden] {display: none !important}
+svg {display: block}
+button, select, input {font: inherit; color: inherit; cursor: pointer; margin: 0; touch-action: manipulation}
+button, select {border: 0; background: none; font-weight: 560; font-size: 14px}
+button, .choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  border-radius: 8px;
+  height: 40px;
+  padding: 0 12px;
+  transition: background-color .14s, color .14s;
+}
+button svg, .choice svg {
+  width: 19px; height: 19px; flex: none; fill: none;
+  stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.75;
+}
+button:disabled {opacity: .32; cursor: default}
+button:focus-visible, select:focus-visible, input:focus-visible, .choice:has(:focus-visible) {
+  outline: 3px solid #bd681f; outline-offset: 2px;
+}
+@media (hover:hover) {
+  button:not(:disabled):hover, .choice:hover {background: #eaf4f0}
+}
+.square {width: 38px; padding: 0; flex: none}
+main {
+  width: min(1190px, calc(100% - 60px), max(845px, 192svh - 685px));
+  margin: 0 auto;
+  padding: max(24px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom));
+}
+header, .title, nav, .transport, .tools, .timeline, .ticker, .pulse, .steps, #beats, footer {
+  display: flex; align-items: center;
+}
+header {justify-content: space-between; gap: 18px; margin-bottom: 19px}
+.title {gap: 14px}
+h1 {font: 500 32px/1.12 var(--serif); letter-spacing: -.034em}
+.mark {width: 46px; height: 42px}
+.title p {font-size: 14px; margin-top: 4px; color: var(--soft); letter-spacing: .025em}
+.title p span {margin: 0 4px}
+nav {gap: 3px; margin-left: auto; padding: 4px; background: #e6ebe7; border-radius: 12px}
+nav button {color: #445d5e; padding: 0 19px}
+nav [aria-pressed=true], nav [aria-pressed=true]:hover:not(:disabled) {
+  background: #fff; color: var(--accent); box-shadow: 0 1px 4px #18392d1c;
+}
+#full {border: 1px solid #d6ded8; width: 42px; height: 42px}
+#full svg {width: 21px; height: 21px}
+.stand {
+  background: white; border-radius: 17px; overflow: hidden;
+  border: 1px solid var(--line); box-shadow: 0 5px 23px #19352b05;
+}
+.transport {padding: 17px 21px; gap: 8px; border-bottom: 1px solid var(--line)}
+#play {
+  min-width: 103px; height: 45px; gap: 10px; background: var(--accent);
+  color: #fff; font-size: 15px; font-weight: 610; border-radius: 10px;
+}
+#play:hover {background: #07584f}
+#play svg {width: 15px; height: 16px; fill: currentColor; stroke: none}
+#restart {color: var(--accent)}
+.timeline {gap: 12px; flex: 1; margin: 0 12px 0 4px; min-width: 125px}
+time {font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 570}
+#length {color: var(--soft)}
+.rail {position: relative; flex: 1; height: 36px; display: grid; align-items: center}
+.rail:before, #progress {content: ""; position: absolute; background: #dce4df; height: 5px; border-radius: 6px; inset: auto 0}
+#progress {background: var(--green); right: auto; width: 0; pointer-events: none}
+#progress:after {
+  content: ""; width: 13px; height: 13px; border-radius: 50%; position: absolute;
+  right: -6px; top: -4px; background: var(--accent); box-shadow: 0 0 0 2px white;
+}
+#seek {position: absolute; left: -6px; width: calc(100% + 12px); height: 100%; opacity: 0; touch-action: pan-y}
+.rail:has(:focus-visible) {outline: 2px solid #bd681f; border-radius: 8px}
+.tools {gap: 7px}
+.tools button, .tools label {border: 1px solid var(--line); color: #2e4e51}
+#lead[aria-pressed=true], .mode.repeating {background: var(--faint); color: var(--accent); border-color: #98c5b6}
+.choice {position: relative; cursor: pointer; padding: 0}
+.choice svg {position: absolute; left: 10px; pointer-events: none}
+.choice:after {
+  content: ""; position: absolute; right: 12px; top: calc(50% - 4px);
+  width: 5px; height: 5px; border-right: 1.6px solid; border-bottom: 1.6px solid;
+  transform: rotate(45deg); pointer-events: none;
+}
+.choice select {
+  height: 100%; width: 100%; appearance: none; -webkit-appearance: none; text-align: center;
+  text-align-last: center; padding: 0 24px 0 31px; border-radius: inherit;
+}
+.rate {width: 101px}
+.mode {width: 142px}
+.ticker {justify-content: space-between; padding: 8px 20px 8px 27px; gap: 8px; min-height: 54px}
+.pulse, .steps {gap: 9px}
+.pulse {font-size: 14px; color: var(--soft)}
+#meter {color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums}
+#tempo {font: italic 16px/1 var(--serif)}
+#beats {gap: 5px; margin: 0 5px}
+#beats i {display: block; width: 8px; height: 8px; border-radius: 100%; background: #d7e4df}
+#beats i.on {background: var(--green); box-shadow: 0 0 0 3px #e4f5ee}
+#beats.preparing i.on {background: #b85913; box-shadow: 0 0 0 4px #ffeadb}
+#bar {font-weight: 620; font-variant-numeric: tabular-nums; color: var(--accent)}
+.steps {gap: 1px; color: var(--ink)}
+.steps .square {height: 34px; width: 34px}
+.passage {height: 34px}
+.passage select {font-size: 13px; font-weight: 590; width: 182px; padding: 0 20px 0 6px}
+.passage:after {right: 8px}
+#error, noscript {padding: 12px 22px; display: block; color: #9b3817; font-size: 14px}
+.paper {overflow: hidden; overflow: clip; position: relative; margin: 0 21px 13px; isolation: isolate}
+#rows {position: relative}
+.paper.moving {transition: height .24s ease-out}
+.moving #rows {transition: transform .24s ease-out}
+.line {position: relative; padding: 31px 0 12px; user-select: none; overflow: hidden}
+.line + .line {border-top: 1px solid #edf1ed}
+.fragment {position: relative; overflow: hidden; pointer-events: none}
+.fragment img, .ink {position: absolute; top: 0; height: 100%}
+.ink {width: 100%; left: 0; overflow: visible}
+.measure {
+  position: absolute; padding: 0; justify-content: center; align-items: start; top: 0;
+  bottom: 7px; height: auto; border-radius: 7px; outline-offset: -3px;
+}
+.measure:focus-visible {outline-offset: -3px}
+.measure span {
+  margin-top: 4px; font-variant-numeric: tabular-nums; line-height: 22px; min-width: 24px;
+  padding: 0 5px; color: #677a79; font-size: 12px; border-radius: 15px;
+}
+.measure:not(:disabled):hover {background-color: #41786e0d}
+.measure.current, .measure.current:not(:disabled):hover {
+  background: #00937b0e; box-shadow: inset 0 2px #299a84; color: var(--accent);
+}
+.measure.current span {color: #fff; background: var(--accent)}
+.halo {fill: #1acfae; fill-opacity: .31; stroke: #008174; stroke-width: 2.3}
+.beam {stroke: #129683; stroke-opacity: .56; stroke-width: 2; vector-effect: non-scaling-stroke}
+.flag {fill: var(--accent)}
+footer {justify-content: space-between; padding: 15px 4px 0; color: var(--soft); gap: 18px; font-size: 12px}
+.rights {text-align: right}
+.rights span {white-space: nowrap}
+@media (max-width:960px) {
+  main {width: calc(100% - 32px); padding-top: 18px}
+  h1 {font-size: 28px}
+  header {gap: 12px; margin-bottom: 16px}
+  nav button {padding: 0 13px}
+  .title {gap: 8px}
+  .mark {width: 37px}
+  .transport {gap: 4px; padding: 13px}
+  #play {min-width: 92px}
+  .timeline {margin: 0 8px; gap: 10px}
+  .rate {width: 77px}
+  .mode {width: 110px}
+  .choice svg {display: none}
+  .tools label select {padding: 0 21px 0 5px}
+  .tools button, select {font-size: 13px}
+  .tools button {padding-inline: 9px}
+  .paper {margin: 0 12px 8px}
+  .ticker {padding: 6px 13px 6px 19px}
+}
+@media (max-width:740px) {
+  main {width: calc(100% - 22px); padding-top: max(13px,env(safe-area-inset-top))}
+  header {gap: 12px; flex-wrap: wrap; margin-bottom: 12px}
+  .title p {margin-top: 3px; font-size: 13px}
+  h1 {font-size: 26px}
+  nav {order: 3; width: 100%; padding: 3px}
+  nav button {flex: 1; height: 37px; padding: 0 4px; font-size: 14px}
+  .transport {display: grid; grid-template-columns: auto auto minmax(0,1fr); gap: 7px 4px; padding: 11px 12px 8px}
+  #play {min-width: 86px; height: 40px; font-size: 14px}
+  .timeline {margin: 0 0 0 4px; gap: 11px}
+  .tools {grid-column: 1/-1; justify-content: space-between; gap: 6px}
+  .tools .choice, #lead {flex: 1; height: 35px; padding: 0}
+  .tools .mode {flex: 1.22}
+  #lead svg {width: 16px; height: 16px}
+  .choice:after {right: 10px}
+  .ticker {padding: 7px 7px 5px 13px; min-height: 45px}
+  .pulse {font-size: 13px; gap: 6px}
+  #beats {margin: 0 3px; gap: 4px}
+  #beats i {width: 7px; height: 7px}
+  .passage select {width: 159px; font-size: 12px; padding: 0 16px 0 2px}
+  .passage:after {right: 6px}
+  .steps .square {width: 28px}
+  .paper {margin-inline: 7px}
+  .line {padding: 30px 0 10px}
+  footer {flex-direction: column; font-size: 12px; gap: 6px; padding-top: 12px}
+  .rights {text-align: center}
+}
+@media (max-width:520px) {
+  #tempo {display: none}
+  .mark {width: 33px}
+  .title {gap: 7px}
+  .stand {border-radius: 13px}
+  #full {width: 37px; height: 37px}
+  .timeline {margin-left: 1px}
+  time {font-size: 12px}
+}
+@media (max-width:390px) {
+  h1 {font-size: 23px}
+  #meter, .mark {display: none}
+  #play {min-width: 73px; padding: 0 8px; gap: 6px}
+  #restart {width: 29px}
+  .transport {padding: 10px 9px 7px}
+  .tools select, #lead {font-size: 12px}
+  .tools .mode {flex: 1.24}
+  .steps .square {width: 24px}
+  .passage select {width: 146px; font-size: 11px}
+  .ticker {gap: 3px; padding-inline: 8px}
+}
+@media (max-width:350px) {
+  .pulse {gap: 2px; font-size: 12px}
+  #beats {gap: 3px}
+  #beats i {width: 6px; height: 6px}
+  #lead svg {display: none}
+  nav button {font-size: 13px}
+}
+@media (max-height:835px) and (min-width:741px) {
+  main {width: min(calc(100% - 32px), max(825px, 192svh - 610px)); padding: 13px 0 8px}
+  header {margin-bottom: 12px}
+  .transport {padding-block: 10px}
+  .ticker {padding-block: 4px; min-height: 45px}
+  .line {padding-block: 29px 8px}
+  .paper {margin-bottom: 6px}
+  footer {padding-top: 10px}
+}
+@media (max-height:620px) and (min-width:541px) and (orientation:landscape) {
+  main {padding: 6px 0; width: min(1100px, calc(100% - 26px), max(530px, 350svh - 650px))}
+  header {flex-wrap: nowrap; margin-bottom: 6px; gap: 7px}
+  h1 {font-size: 21px}
+  .mark {width: 28px}
+  .title p {margin-top: 1px; font-size: 11px}
+  nav {order: initial; width: auto}
+  nav button {height: 30px; font-size: 13px; padding: 0 7px}
+  #full {height: 34px; width: 34px}
+  .transport {display:flex; padding: 6px 10px; gap: 3px}
+  .tools {gap: 4px}
+  #play, #restart, .tools .choice, #lead {height: 35px; flex: none}
+  #play {min-width: 80px}
+  #lead {padding: 0 7px}
+  .rate {width: 74px}
+  .mode {width: 105px}
+  .ticker {padding-block: 0; min-height: 36px}
+  .paper {margin-bottom: 1px}
+  footer {font-size: 11px; padding-top: 4px}
+}
+@media (max-height:620px) and (min-width:541px) and (max-width:690px) and (orientation:landscape) {
+  .mark, #lead svg {display: none}
+  h1 {font-size: 18px}
+  .tools button, .tools select, .timeline time, nav button {font-size: 12px}
+  .transport {padding: 4px}
+  .tools button, #play {padding-inline: 5px}
+  #restart {width: 26px}
+  #play {min-width: 68px; gap: 4px}
+  .timeline {min-width: 115px}
+  .rate {width: 66px}
+  .mode {width: 96px}
+}
+@media (prefers-reduced-motion:reduce) {
+  *, .paper.moving, .moving #rows {transition: none !important}
+}
