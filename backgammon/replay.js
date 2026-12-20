@@ -1,5 +1,5 @@
 import { opponent, playerName } from "./game.mjs?v=8";
-import { drawBoard } from "./board.js?v=7";
+import { drawBoard, drawArrows } from "./board.js?v=8";
 
 export function openReplay(round, upper, rotated, onClose) {
   const table = document.querySelector(".table");
@@ -31,6 +31,16 @@ export function openReplay(round, upper, rotated, onClose) {
     const actual = entry.response ? `Double / ${entry.response === "pass" ? "Pass" : "Take"}` : entry.moves?.map(([a, b]) => `${a}/${b}`).join(" ");
     field("played").textContent = evaluation?.played ?? (actual || (entry.moves?.length === 0 ? "No legal move" : "See played position"));
     field("best").textContent = evaluation?.best ?? (evaluation === null ? "Analysis unavailable" : "Analyzing…");
+    const matched = !!evaluation?.matched;
+    const playedKind = matched ? "match" : evaluation ? "played" : "pending";
+    const playedMoves = entry.moves ?? evaluation?.playedMoves ?? [];
+    const sets = view !== "before" || entry.response ? [] : [
+      { kind: playedKind, moves: playedMoves },
+      ...(matched || !evaluation?.bestMoves ? [] : [{ kind: "best", moves: evaluation.bestMoves }]),
+    ];
+    drawArrows(entry.player, sets);
+    field("played").parentElement.dataset.key = playedKind;
+    field("best").parentElement.dataset.key = matched ? "match" : "best";
     const odds = best ? evaluation?.bestBlueWin : played ? evaluation?.playedBlueWin : evaluation?.blueWin;
     const meter = field("meter");
     meter.hidden = !Number.isFinite(odds);
@@ -53,7 +63,7 @@ export function openReplay(round, upper, rotated, onClose) {
     if (pending !== null || cache.has(index)) return;
     try {
       if (!worker) {
-        worker = new Worker(new URL("./replay-worker.js?v=1", import.meta.url), { type: "module" });
+        worker = new Worker(new URL("./replay-worker.js?v=2", import.meta.url), { type: "module" });
         worker.onmessage = ({ data }) => {
           if (stopped) return;
           cache.set(data.id, data.evaluation ?? null);
@@ -82,6 +92,8 @@ export function openReplay(round, upper, rotated, onClose) {
     if (stopped) return;
     stopped = true;
     worker?.terminate();
+    resized.disconnect();
+    drawArrows(null);
     controls.onclick = null;
     document.removeEventListener("keydown", keys);
     table.classList.remove("replaying", "replay-rotated");
@@ -121,6 +133,8 @@ export function openReplay(round, upper, rotated, onClose) {
   board.inert = true;
   render();
   request();
+  const resized = new ResizeObserver(render);
+  resized.observe(board);
   button("close").focus();
   return close;
 }

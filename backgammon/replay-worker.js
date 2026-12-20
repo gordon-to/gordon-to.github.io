@@ -1,5 +1,5 @@
 import { loadEngine } from "./engine-loader.mjs?v=1";
-import { evaluateReplay } from "./analysis.mjs?v=6";
+import { evaluateReplay } from "./analysis.mjs?v=7";
 
 const ready = loadEngine();
 self.onmessage = async ({ data: { id, entry } }) => {

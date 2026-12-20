@@ -82,6 +82,90 @@ export function drawBoard(game, upper, moves, from, die) {
   cube.setAttribute("aria-label", cube.title);
 }
 
+const arrows = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+arrows.id = "arrows";
+arrows.setAttribute("aria-hidden", "true");
+arrows.setAttribute("preserveAspectRatio", "none");
+board.append(arrows);
+
+function center(node) {
+  let x = node.offsetWidth / 2;
+  let y = node.offsetHeight / 2;
+  while (node !== board) {
+    x += node.offsetLeft;
+    y += node.offsetTop;
+    node = node.offsetParent;
+    x += node.clientLeft;
+    y += node.clientTop;
+  }
+  return [x, y];
+}
+
+function slotCenter(spot, pieces, index, size) {
+  if (spot.dataset.spot === "off") return center(spot);
+  if (pieces[index]) return center(pieces[index]);
+  const [x, y] = center(spot);
+  const depth = Math.min((index + .5) * size, spot.offsetHeight - size / 2);
+  const inward = spot.classList.contains("top") ? 1 : -1;
+  return [x, y + inward * (depth - spot.offsetHeight / 2)];
+}
+
+function arrowPaths([x1, y1], [x2, y2], shift, size) {
+  const length = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const ux = (x2 - x1) / length;
+  const uy = (y2 - y1) / length;
+  const head = Math.min(size * .36, length / 2);
+  const at = (along, across) => [x1 + ux * along - uy * (shift + across), y1 + uy * along + ux * (shift + across)]
+    .map(n => n.toFixed(1)).join(" ");
+  return [
+    `M${at(0, 0)}L${at(length - head, 0)}`,
+    `M${at(length, 0)}L${at(length - head, head * .5)}L${at(length - head, -head * .5)}Z`,
+  ];
+}
+
+/**
+ * Draws move arrows over the board for one player. Each set is
+ * `{ kind, moves }`, where `kind` names the CSS class that colors the set and
+ * `moves` lists checker steps as `[from, to]`. If two sets are given, the
+ * arrows of each set shift sideways so shared steps stay visible. To clear the
+ * arrows, pass no sets.
+ */
+export function drawArrows(player, sets = []) {
+  const size = board.querySelector(".piece")?.offsetWidth || board.offsetWidth / 16;
+  const width = size * .1;
+  const find = id => board.querySelector(typeof id === "number" ?
+    `.point[data-spot="${id}"]` : `[data-spot="${id}"][data-side="${player}"]`);
+  const halos = [];
+  const inks = [];
+  sets.forEach(({ kind, moves }, lane) => {
+    const shift = sets.length > 1 ? (lane ? 1 : -1) * size * .15 : 0;
+    const dash = kind === "best" ? ` stroke-dasharray="${(width * 1.7).toFixed(1)} ${(width * 1.9).toFixed(1)}"` : "";
+    const held = new Map();
+    const stack = spot => {
+      const pieces = spot.dataset.side === player ? spot.querySelectorAll(".piece") : [];
+      if (!held.has(spot)) held.set(spot, pieces.length);
+      return pieces;
+    };
+    for (const [from, to] of moves) {
+      const source = find(from);
+      const target = find(to);
+      if (!source || !target) continue;
+      const leaving = stack(source);
+      const arriving = stack(target);
+      const top = held.get(source) - 1;
+      held.set(source, top);
+      const landing = held.get(target);
+      held.set(target, landing + 1);
+      const [shaft, head] = arrowPaths(
+        slotCenter(source, leaving, Math.max(0, top), size), slotCenter(target, arriving, landing, size), shift, size);
+      halos.push(`<path d="${shaft}" stroke-width="${(width * 2).toFixed(1)}"/><path class="head" d="${head}" stroke-width="${width.toFixed(1)}"/>`);
+      inks.push(`<g class="${kind}"><path d="${shaft}" stroke-width="${width.toFixed(1)}"${dash}/><path class="head" d="${head}" stroke-width="${(width * .4).toFixed(1)}"/></g>`);
+    }
+  });
+  arrows.setAttribute("viewBox", `0 0 ${board.offsetWidth} ${board.offsetHeight}`);
+  arrows.innerHTML = halos.length ? `<g class="halo">${halos.join("")}</g>${inks.join("")}` : "";
+}
+
 export function animateMove(move, player, redraw, reverse = false) {
   if (document.documentElement.dataset.theme === "light" || matchMedia("(prefers-reduced-motion: reduce)").matches) return redraw();
   const path = [[move.from, move.to, player]];

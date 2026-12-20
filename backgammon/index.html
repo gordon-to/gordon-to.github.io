@@ -16,14 +16,14 @@
   <meta name="description" content="Play backgammon on one screen or pair two devices on the same Wi-Fi. Roll dice, offer doubles, and review each round.">
   <title>Backgammon</title>
   <link rel="icon" href="mark.svg?v=3">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <link rel="stylesheet" href="review.css?v=7">
-  <link rel="stylesheet" href="board.css?v=7">
+  <link rel="stylesheet" href="board.css?v=8">
   <link rel="stylesheet" href="pairing.css?v=7">
   <script defer src="qr/qrcode.js?v=1"></script>
   <script defer src="qr/jsQR.js?v=1"></script>
-  <link rel="stylesheet" href="replay.css?v=1">
-  <script type="module" src="app.js?v=9"></script>
+  <link rel="stylesheet" href="replay.css?v=2">
+  <script type="module" src="app.js?v=10"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -117,7 +117,7 @@
     <p>Before rolling, tap <b>Double</b> or the cube. Passing gives the player offering the double the current stake. Taking doubles the stake and gives the accepting player the right to offer the next double.</p>
     <p>A win earns the cube value. If the loser has none off, a gammon earns twice that. A backgammon earns three times if the loser also has a checker on the bar or in the winner’s home.</p>
     <h3>Round analysis</h3>
-    <p>After the game, tap <b>Analysis</b> on your side to compare dice luck, performance ratings and the decisions that cost each player the most. To step through the round, tap <b>Replay</b>. Compare <b>Played</b> with <b>Engine best</b> to see each resulting board and its estimated win chances. After starting another game, choose <b>Replay last game</b> from either menu.</p>
+    <p>After the game, tap <b>Analysis</b> on your side to compare dice luck, performance ratings and the decisions that cost each player the most. To step through the round, tap <b>Replay</b>. On each turn, arrows show the move played (solid) and the engine's best move (dashed) together. A single green arrow per checker means the move played was the best. Orange means the engine preferred the dashed move. Tap <b>Played</b> or <b>Engine best</b> to see each resulting board and its estimated win chances. After starting another game, choose <b>Replay last game</b> from either menu.</p>
   </template>
 </body>
 </html>

@@ -4,6 +4,7 @@
   --muted: #abb0bc;
   --accent: #00afff;
   --lime: #5fd700;
+  --played: #ff9f0a;
   --edge: #32363f;
   --panel: #111317;
   --blue-point: #1c86b4;
@@ -321,6 +322,7 @@ dialog nav .action svg { color: var(--accent); }
   --muted: #555;
   --accent: #000;
   --lime: #000;
+  --played: #000;
   --edge: #555;
   --panel: #fff;
   --violet-point: #aaa;

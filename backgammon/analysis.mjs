@@ -91,10 +91,12 @@ function rateCube(engine, entry, pos, report, turn) {
   }
 }
 
-function notation(move, side) {
+function boardMoves(move, side) {
   const point = n => n === 25 ? "bar" : n === 0 ? "off" : side === "white" ? n : 25 - n;
-  return move.map(([from, to]) => point(from) + "/" + point(to)).join(" ");
+  return move.map(([from, to]) => [point(from), point(to)]);
 }
+
+const notation = (move, side) => boardMoves(move, side).map(step => step.join("/")).join(" ");
 
 export function analyze(engine, report, entry) {
   const { player, dice, opening, response } = entry;
@@ -157,7 +159,10 @@ function replayChecker(engine, entry, pos) {
     if (moves?.length) throw new Error("Confirmed play missing from analysis");
     const reply = engine.eval0Pos(position({ ...entry, ...played }, opponent(player)));
     const stay = blueShare(player, 1 - reply.win);
-    return { best: NO_MOVE, played: NO_MOVE, blueWin, bestBoard: null, playedBlueWin: stay, bestBlueWin: null };
+    return {
+      best: NO_MOVE, played: NO_MOVE, blueWin, bestBoard: null, playedBlueWin: stay, bestBlueWin: null,
+      playedMoves: [], bestMoves: [], matched: true,
+    };
   }
 
   const rank = candidates.findIndex(p => p.successor === successor(played, player));
@@ -176,6 +181,9 @@ function replayChecker(engine, entry, pos) {
     bestBoard,
     playedBlueWin: after(playedPlay, played),
     bestBlueWin: after(bestPlay, bestBoard),
+    playedMoves: moves ?? boardMoves(playedPlay.move, player),
+    bestMoves: boardMoves(bestPlay.move, player),
+    matched: rank === 0,
   };
 }
 
@@ -195,6 +203,7 @@ function replayCube(engine, entry, pos) {
     bestBoard: null,
     playedBlueWin: response === "pass" ? exact : blueWin,
     bestBlueWin: double && !take ? exact : blueWin,
+    matched: double && take === (response === "take"),
   };
 }
 
@@ -203,8 +212,11 @@ function replayCube(engine, entry, pos) {
  * plays with Blue's (white's) cubeless win chances. `blueWin` is the pre-roll
  * chance on the before board with the mover to roll. `playedBlueWin` and
  * `bestBlueWin` are the chances after each play with the opponent to roll, or
- * exactly 0 or 1 when the play ends the game. Throws if the engine cannot rate
- * the entry.
+ * exactly 0 or 1 when the play ends the game. `matched` is true if the played
+ * decision is the engine's best. For checker plays, `playedMoves` and
+ * `bestMoves` list each checker step as `[from, to]` in board point numbers,
+ * with `"bar"` and `"off"` for the bar and the tray. Throws if the engine
+ * cannot rate the entry.
  */
 export function evaluateReplay(engine, entry) {
   const pos = position(entry, entry.player);

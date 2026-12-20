@@ -214,6 +214,21 @@
   z-index: 9;
   outline: 2px solid var(--lime);
 }
+#arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  pointer-events: none;
+}
+#arrows path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+#arrows .head { fill: currentColor; }
+#arrows .halo { color: #000; }
+#arrows .pending { color: var(--text); }
+#arrows .played { color: var(--played); }
+#arrows .best, #arrows .match { color: var(--lime); }
+:root[data-theme="light"] #arrows .halo { color: #fff; }
 :root[data-theme="light"] #board {
   --line: #000;
   --rail-bg: #fff;

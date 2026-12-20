@@ -17,6 +17,17 @@
 #replay-info small { color: var(--muted); }
 #replay-info h2 { font-size: clamp(15px, 2cqw, 22px); margin: .1em 0 .2em; }
 #replay-info p, .replay-odds { font-size: clamp(12px, 1.5cqw, 16px); }
+#replay-info [data-key]::before {
+  content: "";
+  display: inline-block;
+  width: 1.7em;
+  margin-right: .5em;
+  vertical-align: middle;
+  border-top: 3px solid var(--text);
+}
+#replay-info [data-key="played"]::before { border-color: var(--played); }
+#replay-info [data-key="best"]::before { border-color: var(--lime); border-top-style: dashed; }
+#replay-info [data-key="match"]::before { border-color: var(--lime); }
 .replay-odds { display: grid; gap: .2rem; min-width: min(100%, 15rem); }
 .replay-odds meter { appearance: none; width: 100%; height: 12px; border: 1px solid var(--muted); background: var(--edge); border-radius: 2px; }
 .replay-odds meter::-webkit-meter-bar { background: var(--edge); border: 0; border-radius: 0; height: 100%; }

@@ -104,6 +104,22 @@ function turn(game, dice, steps) {
 const replay = game => evaluateReplay(engine, game.history.at(-1));
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} != ${expected}`);
 
+test("a replay lists the played and best checker steps and flags a play that matches the best", () => {
+  const best = replay(turn(newGame(), [3, 1], [[8, 5, 3], [6, 5, 1]]));
+  assert.equal(best.matched, true);
+  assert.deepEqual(best.playedMoves, [[8, 5], [6, 5]]);
+
+  const miss = replay(turn(newGame(), [1, 3], [[17, 20, 3], [17, 18, 1]]));
+  assert.equal(miss.matched, false);
+  assert.deepEqual(miss.playedMoves, [[17, 20], [17, 18]]);
+  assert.deepEqual(miss.bestMoves.map(step => step.join("/")).sort(), ["17/20", "19/20"]);
+
+  const start = setup("white", {
+    white: { 1: 3, 2: 3, 3: 2, 4: 2, 5: 2 }, black: { 20: 3, 21: 3, 22: 3, 23: 2, 24: 2 }, off: { white: 3, black: 2 },
+  });
+  assert.deepEqual(replay(turn(start, [6, 5], [[5, "off", 5], [5, "off", 6]])).bestMoves, [[5, "off"], [5, "off"]]);
+});
+
 test("a replayed hit shows the best board with the opponent on the bar from either seat", () => {
   const start = setup("white", {
     white: { 24: 2, 13: 5, 8: 3, 6: 5 }, black: { 5: 1, 9: 4, 17: 3, 19: 5, 20: 2 },
@@ -213,6 +229,8 @@ test("a cube take keeps the win chance and a pass is an exact win for the double
   assert.ok(take.blueWin > .7 && take.blueWin < .85);
   assert.equal(take.playedBlueWin, take.blueWin);
   assert.equal(take.bestBlueWin, take.blueWin);
+  assert.equal(take.matched, true);
+  assert.equal(pass.matched, false);
 
   assert.equal(pass.played, "Double / Pass");
   assert.equal(pass.playedBlueWin, 1);
@@ -229,6 +247,7 @@ test("cube advice marks a premature double, a double that should be passed and a
   assert.equal(early.played, "Double / Pass");
   assert.ok(Math.abs(early.blueWin - 1 / 6) < .001);
   assert.equal(early.bestBlueWin, early.blueWin);
+  assert.equal(early.matched, false);
 
   const strong = setup("white", {
     white: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 }, black: { 19: 3, 20: 4, 21: 4, 22: 2, 23: 1, 24: 1 },
