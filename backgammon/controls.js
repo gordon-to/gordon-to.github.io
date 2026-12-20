@@ -1,5 +1,5 @@
 import {
-  canDouble, opponent, pipCount, players, playerName as name, remainingDice, roll, rollOpeningDie,
+  canDouble, opponent, pipCount, players, playerName as name, remainingDice,
 } from "./game.mjs?v=4";
 import { headline } from "./review.js?v=5";
 
@@ -105,7 +105,7 @@ function actions(game, side, active, moves) {
     button("confirm", pass ? "Pass turn" : "Confirm", "check", true, !!moves.length);
 }
 
-export function drawControls(game, upper, moves, from, die) {
+export function drawControls(game, upper, moves, from, die, localSide) {
   for (const side of players) {
     const seat = $("#" + side);
     const other = opponent(side);
@@ -113,13 +113,14 @@ export function drawControls(game, upper, moves, from, die) {
       !game.opening[players.indexOf(side)] || game.opening[0] === game.opening[1];
     seat.classList.toggle("upper", side === upper);
     seat.classList.toggle("active", active);
+    const remote = localSide && localSide !== side;
     const [title, hint] = message(game, side, active, moves, from, die);
     seat.innerHTML = `<button class="menu-toggle" data-action="menu" aria-label="${name(side)} menu">${icon("menu")}</button>
       ${profile(game, side)}
       ${score(game, side)}
-      <div class="turn-copy" role="status"><h2>${title}</h2><p>${hint}</p></div>
-      ${game.result ? headline(game, side) : dice(game, side, moves, from, die, active)}
-      <div class="controls">${actions(game, side, active, moves)}</div>`;
+      <div class="turn-copy" role="status"><h2>${remote && active && !game.result ? name(side) + "’s turn" : title}</h2><p>${remote ? "Other device" : hint}</p></div>
+      ${game.result ? headline(game, side) : dice(game, side, moves, from, die, active && !remote)}
+      <div class="controls">${remote ? button("flip", "Flip board", "rotate") : actions(game, side, active, moves)}</div>`;
   }
 }
 
@@ -143,8 +144,9 @@ export function modal(top, title, content, choices = []) {
 }
 
 export function menu(top, muted, handlers) {
-  const content = button("new", "New game", "restart") +
-    button("switch", "Switch seats", "rotate") +
+  const content = (handlers.new ? button("new", "New game", "restart") : "") +
+    button("lan", handlers.new ? "Play on same Wi-Fi" : "Leave Wi-Fi game", "roll") +
+    button("flip", "Flip board", "rotate") +
     button("sound", muted ? "Enable sound" : "Mute sound", muted ? "muted" : "sound") +
     button("help", "How to play", "help");
   modal(top, "backgammon", '<nav>' + content + '</nav>');
@@ -166,7 +168,7 @@ export function chooseDice(game, side, top, use) {
         aria-label="${label}, ${j + 1}" aria-pressed="false">${face(j + 1)}</button>`).join("");
     return `<h3>${label}</h3><div class="picker" data-index="${i}">${dice}</div>`;
   });
-  const submit = () => use(opening ? rollOpeningDie(game, side, pair[0]) : roll(game, pair));
+  const submit = () => use(pair);
   modal(top, opening ? "Set die" : "Set dice", rows.join(""),
     [["Cancel"], [opening ? "Use die" : "Use dice", submit]]);
   const apply = $("#choices").lastElementChild;

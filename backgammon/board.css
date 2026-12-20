@@ -73,8 +73,9 @@
   width: 100%;
   background: var(--token);
   border: max(1px, .11em) solid var(--rim);
-  color: #04080d;
+  color: var(--ink);
 }
+.piece.black { box-shadow: inset 0 0 0 .2em var(--token), inset 0 0 0 .3em var(--rim); }
 .slot .piece { position: absolute; font-size: min(2cqw, 3cqh); }
 .bottom .slot .piece { bottom: 0; }
 .count {

@@ -1,9 +1,12 @@
 import {
-  players, playerName as name, opponent, newGame, legalMoves, play, roll, rollOpeningDie, undo, confirmTurn,
-  canDouble, offerDouble, answerDouble,
+  players, playerName as name, opponent, newGame, legalMoves, canDouble,
 } from "./game.mjs?v=4";
 import { drawBoard, bindBoard, animateMove } from "./board.js?v=4";
-import { $, drawControls, modal, menu, chooseDice } from "./controls.js?v=5";
+import { $, drawControls, modal, menu, chooseDice } from "./controls.js?v=6";
+import { applyAction } from "./turn-action.mjs?v=1";
+import { connectedGame } from "./session.mjs?v=1";
+import { createLanPeer } from "./lan.mjs?v=1";
+import { openPairing } from "./pairing.js?v=1";
 import { trackRound, reportBody } from "./review.js?v=5";
 
 const saveKey = "backgammon.v1";
@@ -14,6 +17,83 @@ let from = null;
 let die = null;
 let moves = [];
 let audio;
+let peer, session, localSide, dismissPairing, tabletop;
+
+function endLan(notice) {
+  const closing = peer;
+  peer = null;
+  closing?.close();
+  dismissPairing?.();
+  dismissPairing = null;
+  session = localSide = null;
+  if (tabletop) {
+    const saved = tabletop;
+    tabletop = null;
+    upper = saved.upper;
+    trackRound([], refreshReport);
+    update(saved.game);
+  }
+  if (notice) {
+    $("dialog[open]")?.close();
+    modal(false, "Wi-Fi game disconnected", "<p>Both devices need to be on the same network with device-to-device connections allowed. Pair again to start a new game. Your tabletop game is unchanged.</p>", [["OK"]]);
+  }
+}
+
+function pairGame() {
+  let pairingPeer;
+  function start(side) {
+    const old = peer;
+    peer = null;
+    old?.close();
+    const current = createLanPeer({
+      onOpen() {
+        if (current !== peer) return;
+        dismissPairing?.();
+        dismissPairing = null;
+        tabletop = { game, upper };
+        localSide = side;
+        upper = opponent(side);
+        session = connectedGame(side, { read: () => game, update, send: msg => current.send(msg) });
+        trackRound([], refreshReport);
+        update(newGame());
+      },
+      onMessage(message) {
+        if (current !== peer || !session) return;
+        try { session.receive(message); } catch { endLan(true); }
+      },
+      onClose() { if (current === peer) endLan(true); },
+    });
+    peer = pairingPeer = current;
+    return current;
+  }
+  dismissPairing = openPairing({
+    host: () => start("white").offer(),
+    join: text => start("black").answer(text),
+    accept: text => pairingPeer.accept(text),
+    cancel: () => {
+      if (peer === pairingPeer) peer = null;
+      pairingPeer?.close();
+    },
+  });
+}
+
+function act(side, action) {
+  if (session) {
+    if (localSide !== side) return;
+    try { session.act(action); } catch { endLan(true); }
+  } else {
+    const next = applyAction(game, side, action);
+    if (next !== game) update(next);
+  }
+}
+
+function flipBoard() {
+  upper = opponent(upper);
+  draw();
+  save();
+}
+
+const rotateDialog = side => !localSide && side === upper;
 
 function restore() {
   try {
@@ -38,6 +118,7 @@ function restore() {
 }
 
 function save() {
+  if (session) return;
   try {
     localStorage.setItem(saveKey, JSON.stringify({ game, upper, muted }));
   } catch { /* Play can continue in memory. */ }
@@ -65,18 +146,21 @@ function sound(type) {
 }
 
 function draw() {
-  drawBoard(game, upper, moves, from, die);
-  drawControls(game, upper, moves, from, die);
+  const myTurn = !localSide || localSide === game.player;
+  $(".table").classList.toggle("network", !!localSide);
+  drawBoard(game, upper, myTurn ? moves : [], from, die);
+  if (!myTurn) $("#stake").disabled = true;
+  drawControls(game, upper, moves, from, die, localSide);
 }
 
 function refreshReport() {
   if (!game.result) return;
-  drawControls(game, upper, moves, from, die);
+  drawControls(game, upper, moves, from, die, localSide);
   if ($("dialog").open && $("#report")) $("#report").innerHTML = reportBody(game);
 }
 
 function analysis(side) {
-  modal(side === upper, "Round analysis", '<div id="report" aria-live="polite">' + reportBody(game) + '</div>',
+  modal(rotateDialog(side), "Round analysis", '<div id="report" aria-live="polite">' + reportBody(game) + '</div>',
     [["Back to board"]]);
   $("#report").onclick = e => {
     if (e.target.closest("[data-retry]")) trackRound(game.history, refreshReport);
@@ -96,23 +180,25 @@ function throwDice(side) {
   if (game.dice.length || game.result || game.offered) return;
   const random = () => 1 + Math.floor(Math.random() * 6);
   const opening = !game.player;
-  update(opening ? rollOpeningDie(game, side, random()) : roll(game, [random(), random()]));
+  act(side, { type: "roll", dice: opening ? [random()] : [random(), random()] });
   const selector = opening ? ".dice ." + side : ".dice .die";
   for (const button of document.querySelectorAll(selector)) button.classList.add("rolling");
   sound("roll");
 }
 
 function makeMove(move, drag = false) {
-  const next = play(game, move);
-  if (drag) update(next);
-  else animateMove(move, game.player, () => update(next));
+  const submit = () => act(game.player, { type: "move", from: move.from, to: move.to, die: move.die });
+  if (drag || localSide === "black") submit();
+  else animateMove(move, game.player, submit);
   sound("move");
 }
 
 function takeBack() {
   const move = game.moves.at(-1);
-  if (move && !game.result) {
-    animateMove(move, game.player, () => update(undo(game)), true);
+  if (move && !game.result && (!localSide || localSide === game.player)) {
+    const submit = () => act(game.player, { type: "back" });
+    if (localSide === "black") submit();
+    else animateMove(move, game.player, submit, true);
     sound("move");
   }
 }
@@ -125,6 +211,7 @@ function destination(to, side) {
 
 bindBoard({
   tap(id, side) {
+    if (localSide && localSide !== game.player) return;
     const target = destination(id, side);
     if (target) return makeMove(target);
     const available = moves.filter(m => m.from === id && side === game.player);
@@ -161,11 +248,12 @@ function selectDie(value) {
 
 function double() {
   if (game.offered || game.result) return;
-  const top = game.player === upper;
+  if (localSide && localSide !== game.player) return;
+  const top = rotateDialog(game.player);
   if (canDouble(game)) {
     modal(top, "Offer a double?", `<p>${name(game.player)} can raise the stake from ${game.cube} to ${game.cube * 2}.
       ${name(opponent(game.player))} can take or pass.</p>`,
-    [["Cancel"], ["Offer double", () => update(offerDouble(game))]]);
+    [["Cancel"], ["Offer double", () => act(game.player, { type: "double" })]]);
   } else {
     const owner = game.owner ? name(game.owner) + " owns the cube." : "The cube is centered.";
     const when = game.owner ? `Only ${name(game.owner)} can offer the next double, before rolling.` :
@@ -175,15 +263,13 @@ function double() {
 }
 
 function settings(side) {
-  const top = side === upper;
+  const top = rotateDialog(side);
   menu(top, muted, {
-    new: () => modal(top, "New game?", "<p>Start over with a fresh board and reset both scores?</p>",
-      [["Cancel"], ["New game", () => update(newGame())]]),
-    switch: () => {
-      upper = opponent(upper);
-      draw();
-      save();
-    },
+    new: !session && (() => modal(top, "New game?", "<p>Start over with a fresh board and reset both scores?</p>",
+      [["Cancel"], ["New game", () => update(newGame())]])),
+    lan: session ? () => modal(false, "Leave Wi-Fi game?", "<p>This ends the connected game for both players and returns you to your tabletop board.</p>",
+      [["Cancel"], ["Leave game", () => endLan(false)]]) : pairGame,
+    flip: flipBoard,
     sound: () => {
       muted = !muted;
       save();
@@ -195,18 +281,19 @@ function settings(side) {
 
 const actions = {
   menu: settings,
+  flip: flipBoard,
   analysis,
   throw: throwDice,
-  manual: side => chooseDice(game, side, side === upper, update),
+  manual: side => chooseDice(game, side, rotateDialog(side), dice => act(side, { type: "roll", dice })),
   double,
-  take: () => update(answerDouble(game, true)),
-  pass: () => update(answerDouble(game, false)),
+  take: side => act(side, { type: "take" }),
+  pass: side => act(side, { type: "pass" }),
   back: takeBack,
-  confirm: () => {
-    update(confirmTurn(game));
+  confirm: side => {
+    act(side, { type: "confirm" });
     sound("confirm");
   },
-  next: () => update(newGame(game)),
+  next: side => act(side, { type: "next" }),
 };
 for (const seat of document.querySelectorAll(".seat")) {
   seat.onclick = e => {
@@ -223,7 +310,7 @@ for (const seat of document.querySelectorAll(".seat")) {
 $("#stake").onclick = double;
 
 document.addEventListener("keydown", e => {
-  if ($("dialog").open) return;
+  if ($("dialog[open]")) return;
   if (e.key === "Escape") {
     from = die = null;
     draw();

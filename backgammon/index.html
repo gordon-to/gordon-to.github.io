@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="description" content="Play two-player backgammon on one screen. Roll or enter dice, undo moves and offer doubles.">
+  <meta name="description" content="Play backgammon on one screen or pair two devices on the same Wi-Fi. Roll or enter dice, offer doubles, and review each round.">
   <title>Backgammon</title>
   <link rel="icon" href="mark.svg?v=3">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
   <link rel="stylesheet" href="review.css?v=5">
-  <link rel="stylesheet" href="board.css?v=3">
-  <script type="module" src="app.js?v=5"></script>
+  <link rel="stylesheet" href="board.css?v=6">
+  <link rel="stylesheet" href="pairing.css?v=1">
+  <script defer src="qr/qrcode.js?v=1"></script>
+  <script defer src="qr/jsQR.js?v=1"></script>
+  <script type="module" src="app.js?v=6"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -77,8 +80,10 @@
   </dialog>
   <template id="instructions">
     <p>Sit at opposite edges of the iPad. Roll one die each from your own side. The higher roll starts and plays both dice. If you tie, both players roll again.</p>
+    <h3>Play on two devices</h3>
+    <p>Open this page on both devices on the same Wi-Fi. In either menu, choose <b>Play on same Wi-Fi</b>. One player hosts as Blue and the other joins as Violet. Scan the host’s code, then scan the guest’s reply on the host. Keep both pages open. Leaving ends the Wi-Fi game and restores each device’s tabletop board.</p>
     <h3>Moving checkers</h3>
-    <p>Blue moves from 24 toward 1. Violet moves from 1 toward 24. Each player finishes on the row nearest them. Choose <b>Switch seats</b> in either menu to swap sides.</p>
+    <p>Blue moves from 24 toward 1. Violet moves from 1 toward 24. Each player finishes on the row nearest them. Choose <b>Flip board</b> to switch your view without changing player colors.</p>
     <p>Tap a die, then a checker to play that number. Or tap a checker, then a highlighted point. You can also drag a checker. Use <b>Set dice</b> to enter a physical roll.</p>
     <p>Play both dice when possible, or the higher die if only one can be used and either fits. Doubles give four moves. Tap <b>Undo</b> to take back moves until you confirm the turn.</p>
     <h3>Hits and the bar</h3>
