@@ -5,7 +5,7 @@ const totals = () => ({ loss: 0, count: 0 });
 const playerStats = () => ({ rolls: 0, luck: 0, checker: totals(), cube: totals() });
 
 export function newAnalysis() {
-  return { white: playerStats(), black: playerStats(), processed: 0 };
+  return { white: playerStats(), black: playerStats(), doubles: [], processed: 0 };
 }
 
 function position({ points, bar, owner, cube }, player) {
@@ -60,7 +60,8 @@ function decision(stats, type, loss, turn, played, best, dice) {
   if (loss > (stats.miss?.loss ?? .0005)) stats.miss = { loss, turn, played, best, dice };
 }
 
-function rateCube(engine, entry, pos, stats, other, turn) {
+function rateCube(engine, entry, pos, report, turn) {
+  const stats = report[entry.player];
   const race = !pos.meBar && !pos.oppBar && pos.me.findLastIndex(Boolean) < pos.opp.findIndex(Boolean);
   const bearoff = race && (!pos.me.slice(7).some(Boolean) || !pos.opp.slice(1, 19).some(Boolean));
   engine.setOptions({ cube: bearoff ? 2 : 3, bearoffTs: 0 });
@@ -71,8 +72,13 @@ function rateCube(engine, entry, pos, stats, other, turn) {
   if (entry.response) {
     decision(stats, "cube", Math.max(0, noDouble - doubled), turn, "Double", "Roll");
     const took = entry.response === "take";
-    decision(other, "cube", (took ? doubleTake : doublePass) - doubled,
+    decision(report[opponent(entry.player)], "cube", (took ? doubleTake : doublePass) - doubled,
       turn, took ? "Take" : "Pass", took ? "Pass" : "Take");
+    report.doubles.push({
+      turn, player: entry.player, cube: entry.cube, response: entry.response,
+      win: result.probabilities.win, verdict: result.verdict,
+      offerGain: doubled - noDouble, takeGain: doublePass - doubleTake,
+    });
   } else {
     const loss = Math.max(0, doubled - noDouble);
     if (!cubeOfferObviousness({ ...result.equities, doubled: false, errorEquity: loss }).obvious) {
@@ -92,7 +98,7 @@ export function analyze(engine, report, entry) {
   const other = report[opponent(player)];
   const turn = stats.rolls + other.rolls + 1;
   const pos = position(entry, player);
-  if (!opening && pos.cubeOwner !== -1) rateCube(engine, entry, pos, stats, other, turn);
+  if (!opening && pos.cubeOwner !== -1) rateCube(engine, entry, pos, report, turn);
   if (!response) {
     engine.setOptions({ bearoffTs: 0 });
     const luck = rollLuck(engine, entry, pos);

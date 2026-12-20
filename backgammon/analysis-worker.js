@@ -1,6 +1,6 @@
 import createModule from "./grebe/dist/bgdb-engine.mjs";
 import { createEngine } from "./grebe/js/engine.mjs";
-import { analyze, newAnalysis } from "./analysis.mjs?v=4";
+import { analyze, newAnalysis } from "./analysis.mjs?v=5";
 
 async function load(path) {
   const response = await fetch("./grebe/" + path);

@@ -3,8 +3,8 @@ import {
   canDouble, offerDouble, answerDouble,
 } from "./game.mjs?v=4";
 import { drawBoard, bindBoard, animateMove } from "./board.js?v=4";
-import { $, drawControls, modal, menu, chooseDice } from "./controls.js?v=4";
-import { trackRound, reportBody } from "./review.js?v=4";
+import { $, drawControls, modal, menu, chooseDice } from "./controls.js?v=5";
+import { trackRound, reportBody } from "./review.js?v=5";
 
 const saveKey = "backgammon.v1";
 let game = newGame();

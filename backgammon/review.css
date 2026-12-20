@@ -24,6 +24,9 @@ dialog:has(#report) { width: min(94vw, 600px); padding: clamp(18px, 2.7vmin, 30p
 #report tbody tr:nth-child(2) + tr > * { padding-top: .6em; }
 #report h3 { display: flex; align-items: center; justify-content: space-between; margin: .8em 0 .35em; color: var(--text); font-size: 1em; }
 #report h3 small { font-weight: 400; color: var(--muted); }
+.cube-review { list-style: none; padding: 0; margin: 0; }
+.cube-review li { border-top: 1px solid var(--edge); padding: .55em 0; }
+.cube-review p { margin: .2em 0; font-size: inherit; }
 .miss {
   display: grid;
   grid-template-columns: 1fr auto;

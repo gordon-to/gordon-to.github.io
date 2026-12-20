@@ -37,10 +37,31 @@ test("the same opening roll has the same luck regardless of play or seat", () =>
 
 test("a declined opening-position double rates each cube choice without inventing a roll", () => {
   const game = { ...newGame(), player: "white", opening: null };
-  const { white, black } = review(answerDouble(offerDouble(game), false));
+  const { white, black, doubles } = review(answerDouble(offerDouble(game), false));
+  assert.equal(doubles.length, 1);
+  assert.ok(doubles[0].win > .5 && doubles[0].win < .6);
+  assert.ok(doubles[0].offerGain < 0);
+  assert.ok(doubles[0].takeGain > 0);
   assert.equal(white.cube.count, 1);
   assert.equal(black.cube.count, 1);
   assert.equal(white.miss.best, "Roll");
   assert.equal(black.miss.best, "Take");
   assert.equal(white.rolls + black.rolls, 0);
+});
+
+test("offers stay in turn order and a redouble uses the new doubler's win chance", () => {
+  const game = { ...newGame(), player: "white", opening: null, off: { white: 11, black: 14 } };
+  game.points.fill(0);
+  game.points[1] = 4;
+  game.points[24] = -1;
+  const taken = answerDouble(offerDouble(game), true);
+  const rolled = roll(taken, [1, 2]);
+  const next = confirmTurn(play(play(rolled, { from: 1, to: "off", die: 1 }), { from: 1, to: "off", die: 2 }));
+  const { doubles } = review(answerDouble(offerDouble(next), false));
+  assert.deepEqual(doubles.map(d => [d.turn, d.player, d.cube, d.response]), [
+    [1, "white", 1, "take"], [2, "black", 2, "pass"],
+  ]);
+  assert.ok(Math.abs(doubles[0].win - 1 / 6) < .001);
+  assert.equal(doubles[1].win, 1);
+  assert.ok(doubles[1].takeGain < 0);
 });

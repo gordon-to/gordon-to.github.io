@@ -1,7 +1,7 @@
 import {
   canDouble, opponent, pipCount, players, playerName as name, remainingDice, roll, rollOpeningDie,
 } from "./game.mjs?v=4";
-import { headline } from "./review.js?v=4";
+import { headline } from "./review.js?v=5";
 
 export const $ = selector => document.querySelector(selector);
 const icon = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
