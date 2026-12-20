@@ -1,12 +1,13 @@
 import {
   players, playerName as name, opponent, newGame, legalMoves, canDouble,
-} from "./game.mjs?v=4";
-import { drawBoard, bindBoard, animateMove } from "./board.js?v=4";
-import { $, drawControls, modal, menu, chooseDice } from "./controls.js?v=6";
-import { applyAction } from "./turn-action.mjs?v=1";
-import { connectedGame } from "./session.mjs?v=1";
-import { createLanPeer } from "./lan.mjs?v=1";
-import { openPairing } from "./pairing.js?v=1";
+} from "./game.mjs?v=8";
+import { drawBoard, bindBoard, animateMove } from "./board.js?v=7";
+import { $, drawControls, modal, menu, chooseDice } from "./controls.js?v=8";
+import { openReplay } from "./replay.js?v=1";
+import { applyAction } from "./turn-action.mjs?v=2";
+import { connectedGame } from "./session.mjs?v=2";
+import { createLanPeer } from "./lan.mjs?v=2";
+import { openPairing } from "./pairing.js?v=2";
 import { trackRound, reportBody } from "./review.js?v=5";
 
 const saveKey = "backgammon.v1";
@@ -18,6 +19,22 @@ let die = null;
 let moves = [];
 let audio;
 let peer, session, localSide, dismissPairing, tabletop;
+let lastRound, closeReplay;
+const replayKey = "backgammon.last-round";
+
+function rememberRound(round) {
+  if (!round.result || !round.history.length || lastRound?.history === round.history) return;
+  lastRound = { number: round.number, history: round.history, partial: !!round.partial };
+  try { localStorage.setItem(replayKey, JSON.stringify(lastRound)); } catch {}
+}
+
+function replay(side, round = lastRound) {
+  if (!round || closeReplay) return;
+  closeReplay = openReplay(round, upper, rotateDialog(side), () => {
+    closeReplay = null;
+    draw();
+  });
+}
 
 function endLan(notice) {
   const closing = peer;
@@ -26,12 +43,13 @@ function endLan(notice) {
   dismissPairing?.();
   dismissPairing = null;
   session = localSide = null;
+  closeReplay?.();
   if (tabletop) {
     const saved = tabletop;
     tabletop = null;
     upper = saved.upper;
     trackRound([], refreshReport);
-    update(saved.game);
+    update(saved.game, false);
   }
   if (notice) {
     $("dialog[open]")?.close();
@@ -39,7 +57,7 @@ function endLan(notice) {
   }
 }
 
-function pairGame() {
+function pairGame(invite = null) {
   let pairingPeer;
   function start(side) {
     const old = peer;
@@ -67,14 +85,14 @@ function pairGame() {
     return current;
   }
   dismissPairing = openPairing({
-    host: () => start("white").offer(),
+    host: reservedChars => start("white").offer(reservedChars),
     join: text => start("black").answer(text),
     accept: text => pairingPeer.accept(text),
     cancel: () => {
       if (peer === pairingPeer) peer = null;
       pairingPeer?.close();
     },
-  });
+  }, invite);
 }
 
 function act(side, action) {
@@ -96,6 +114,10 @@ function flipBoard() {
 const rotateDialog = side => !localSide && side === upper;
 
 function restore() {
+  try {
+    const round = JSON.parse(localStorage.getItem(replayKey));
+    if (Array.isArray(round?.history) && round.history.length) lastRound = round;
+  } catch {}
   try {
     const saved = JSON.parse(localStorage.getItem(saveKey));
     const g = saved?.game;
@@ -146,6 +168,7 @@ function sound(type) {
 }
 
 function draw() {
+  if (closeReplay) return;
   const myTurn = !localSide || localSide === game.player;
   $(".table").classList.toggle("network", !!localSide);
   drawBoard(game, upper, myTurn ? moves : [], from, die);
@@ -154,7 +177,7 @@ function draw() {
 }
 
 function refreshReport() {
-  if (!game.result) return;
+  if (!game.result || closeReplay) return;
   drawControls(game, upper, moves, from, die, localSide);
   if ($("dialog").open && $("#report")) $("#report").innerHTML = reportBody(game);
 }
@@ -167,8 +190,9 @@ function analysis(side) {
   };
 }
 
-function update(next) {
+function update(next, completed = next !== game && !!next.result) {
   game = next;
+  if (completed) rememberRound(game);
   moves = legalMoves(game);
   from = die = null;
   trackRound(game.history, refreshReport);
@@ -269,7 +293,14 @@ function settings(side) {
       [["Cancel"], ["New game", () => update(newGame())]])),
     lan: session ? () => modal(false, "Leave Wi-Fi game?", "<p>This ends the connected game for both players and returns you to your tabletop board.</p>",
       [["Cancel"], ["Leave game", () => endLan(false)]]) : pairGame,
+    replay: lastRound && (() => replay(side)),
     flip: flipBoard,
+    theme: () => {
+      const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = theme;
+      $('meta[name="theme-color"]').content = theme === "light" ? "#ffffff" : "#000000";
+      try { localStorage.setItem("backgammon.theme", theme); } catch {}
+    },
     sound: () => {
       muted = !muted;
       save();
@@ -282,6 +313,7 @@ function settings(side) {
 const actions = {
   menu: settings,
   flip: flipBoard,
+  replay: side => replay(side, game),
   analysis,
   throw: throwDice,
   manual: side => chooseDice(game, side, rotateDialog(side), dice => act(side, { type: "roll", dice })),
@@ -310,7 +342,7 @@ for (const seat of document.querySelectorAll(".seat")) {
 $("#stake").onclick = double;
 
 document.addEventListener("keydown", e => {
-  if ($("dialog[open]")) return;
+  if (closeReplay || $("dialog[open]")) return;
   if (e.key === "Escape") {
     from = die = null;
     draw();
@@ -321,5 +353,18 @@ document.addEventListener("keydown", e => {
   }
 });
 
+function openInvite() {
+  if (!location.hash.startsWith("#join=")) return;
+  const invite = location.href;
+  history.replaceState(history.state, "", location.pathname + location.search);
+  if (session || peer) return;
+  closeReplay?.();
+  dismissPairing?.();
+  $("dialog[open]")?.close();
+  pairGame(invite);
+}
+
 restore();
-update(game);
+update(game, !lastRound && !!game.result);
+openInvite();
+window.addEventListener("hashchange", openInvite);

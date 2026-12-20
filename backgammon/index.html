@@ -4,20 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
+  <script>
+    try {
+      if (localStorage.getItem("backgammon.theme") === "light") {
+        document.documentElement.dataset.theme = "light";
+        document.querySelector('meta[name="theme-color"]').content = "#ffffff";
+      }
+    } catch {}
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="description" content="Play backgammon on one screen or pair two devices on the same Wi-Fi. Roll or enter dice, offer doubles, and review each round.">
   <title>Backgammon</title>
   <link rel="icon" href="mark.svg?v=3">
-  <link rel="stylesheet" href="style.css?v=6">
-  <link rel="stylesheet" href="review.css?v=5">
-  <link rel="stylesheet" href="board.css?v=6">
-  <link rel="stylesheet" href="pairing.css?v=1">
+  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="review.css?v=7">
+  <link rel="stylesheet" href="board.css?v=7">
+  <link rel="stylesheet" href="pairing.css?v=7">
   <script defer src="qr/qrcode.js?v=1"></script>
   <script defer src="qr/jsQR.js?v=1"></script>
-  <script type="module" src="app.js?v=6"></script>
+  <link rel="stylesheet" href="replay.css?v=1">
+  <script type="module" src="app.js?v=8"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="theme-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 1 0 18z"/></symbol>
     <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
     <symbol id="restart" viewBox="0 0 24 24">
       <path d="M3.5 9a9 9 0 1 1 .6 7.4M3.5 3.5V9H9"/>
@@ -69,6 +79,22 @@
       </div>
     </section>
     <section class="seat" id="white" aria-label="Blue player"></section>
+    <section id="replay-info" aria-label="Replay analysis" hidden>
+      <div aria-live="polite"><small>LAST GAME REPLAY · <span data-field="step"></span></small>
+        <h2 data-field="position"></h2>
+        <p><b>Played:</b> <span data-field="played"></span></p>
+        <p><b>Engine best:</b> <span data-field="best"></span></p>
+      </div>
+      <div class="replay-odds"><small data-field="basis"></small>
+        <meter min="0" max="1" data-field="meter" aria-label="Blue win probability"></meter>
+        <span data-field="odds"></span>
+      </div>
+    </section>
+    <nav id="replay-controls" aria-label="Replay controls" hidden>
+      <div role="group" aria-label="Replay navigation"><button data-replay="prev">Previous</button><button data-replay="next">Next</button></div>
+      <div role="group" aria-label="Board position"><button data-replay="before">Before</button><button data-replay="played">Played</button><button data-replay="best">Engine best</button></div>
+      <button data-replay="close">Exit replay</button>
+    </nav>
     <noscript>Turn on JavaScript to play backgammon.</noscript>
   </main>
 
@@ -81,7 +107,7 @@
   <template id="instructions">
     <p>Sit at opposite edges of the iPad. Roll one die each from your own side. The higher roll starts and plays both dice. If you tie, both players roll again.</p>
     <h3>Play on two devices</h3>
-    <p>Open this page on both devices on the same Wi-Fi. In either menu, choose <b>Play on same Wi-Fi</b>. One player hosts as Blue and the other joins as Violet. Scan the host’s code, then scan the guest’s reply on the host. Keep both pages open. Leaving ends the Wi-Fi game and restores each device’s tabletop board.</p>
+    <p>On the same Wi-Fi, choose <b>Play on same Wi-Fi</b> and host as Blue. The other player scans the join QR with their phone camera, opens the link, and taps <b>Join game</b> to play as Violet. Scan their reply inside the host game. Keep both pages open. Leaving ends the Wi-Fi game and restores each device’s tabletop board.</p>
     <h3>Moving checkers</h3>
     <p>Blue moves from 24 toward 1. Violet moves from 1 toward 24. Each player finishes on the row nearest them. Choose <b>Flip board</b> to switch your view without changing player colors.</p>
     <p>Tap a die, then a checker to play that number. Or tap a checker, then a highlighted point. You can also drag a checker. Use <b>Set dice</b> to enter a physical roll.</p>
@@ -94,7 +120,7 @@
     <p>Before rolling, tap <b>Double</b> or the cube. Passing gives the player offering the double the current stake. Taking doubles the stake and gives the accepting player the right to offer the next double.</p>
     <p>A win earns the cube value. If the loser has none off, a gammon earns twice that. A backgammon earns three times if the loser also has a checker on the bar or in the winner’s home.</p>
     <h3>Round analysis</h3>
-    <p>After the game, tap <b>Analysis</b> on your side to compare dice luck, performance ratings and the decisions that cost each player the most. Review the results before starting the next game.</p>
+    <p>After the game, tap <b>Analysis</b> on your side to compare dice luck, performance ratings and the decisions that cost each player the most. To step through the round, tap <b>Replay</b>. Compare <b>Played</b> with <b>Engine best</b> to see each resulting board and its estimated win chances. After starting another game, choose <b>Replay last game</b> from either menu.</p>
   </template>
 </body>
 </html>

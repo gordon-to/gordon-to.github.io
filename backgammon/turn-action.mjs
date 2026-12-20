@@ -1,4 +1,4 @@
-import { answerDouble, confirmTurn, newGame, offerDouble, opponent, play, roll, rollOpeningDie, undo } from "./game.mjs?v=4";
+import { answerDouble, confirmTurn, newGame, offerDouble, opponent, play, roll, rollOpeningDie, undo } from "./game.mjs?v=8";
 
 export function applyAction(game, side, action) {
   if (!action || (side !== "white" && side !== "black")) return game;

@@ -99,7 +99,7 @@ async function encodeLines(type, lines) {
  * @param {string} sdp
  * @returns {Promise<string>}
  */
-export async function encodeSignal(type, sdp) {
+export async function encodeSignal(type, sdp, reservedChars = 0) {
   if (!(type in TYPES)) throw new Error("unknown signal type");
   if (typeof sdp !== "string" || !sdp.startsWith("v=0")) throw new Error("invalid session description");
   let lines = hostOnly(sdp);
@@ -111,7 +111,7 @@ export async function encodeSignal(type, sdp) {
     const kept = new Set(keep);
     lines = hostOnly(sdp).filter(line => !line.startsWith("a=candidate:") || kept.has(line));
     const text = utf8.encode(lines.join("\r\n")).length < MAX_SDP_BYTES - 2 ? await encodeLines(type, lines) : "";
-    if (text && text.length <= MAX_PAYLOAD_CHARS) return text;
+    if (text && text.length + reservedChars <= MAX_PAYLOAD_CHARS) return text;
     if (keep.length <= 1) throw new Error("session description is too large for one QR code");
     keep = keep.slice(0, -1);
   }
@@ -274,10 +274,10 @@ export function createLanPeer({ onOpen, onMessage, onClose, ...options } = {}) {
     });
   }
 
-  async function localSignal(type) {
+  async function localSignal(type, reservedChars) {
     await gathered();
     ensureAlive();
-    const text = await encodeSignal(type, pc.localDescription.sdp);
+    const text = await encodeSignal(type, pc.localDescription.sdp, reservedChars);
     ensureAlive();
     connectTimer = setTimeout(() => fail("timeout"), connectTimeout);
     return text;
@@ -294,7 +294,7 @@ export function createLanPeer({ onOpen, onMessage, onClose, ...options } = {}) {
 
   return {
     /** Creates the pairing offer and resolves with its QR payload. */
-    async offer() {
+    async offer(reservedChars = 0) {
       if (state !== "idle") throw new Error("peer is already in use");
       state = "offering";
       return guarded(async () => {
@@ -302,7 +302,7 @@ export function createLanPeer({ onOpen, onMessage, onClose, ...options } = {}) {
         wire(pc.createDataChannel(CHANNEL_LABEL, { ordered: true }));
         await pc.setLocalDescription(await pc.createOffer());
         ensureAlive();
-        const text = await localSignal("offer");
+        const text = await localSignal("offer", reservedChars);
         if (state === "offering") state = "offered";
         return text;
       });

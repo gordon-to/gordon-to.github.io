@@ -92,7 +92,7 @@ function message(game, side, active, moves, from, die) {
 }
 
 function actions(game, side, active, moves) {
-  if (game.result) return button("analysis", "Analysis") + button("next", "Next game", "restart", true);
+  if (game.result) return button("analysis", "Analysis") + (game.history.length ? button("replay", "Replay") : "") + button("next", "Next game", "restart", true);
   if (!active) return profile(game, opponent(side));
   if (game.offered) return button("pass", "Pass") + button("take", "Take", "check", true);
   if (!game.dice.length) {
@@ -146,10 +146,17 @@ export function modal(top, title, content, choices = []) {
 export function menu(top, muted, handlers) {
   const content = (handlers.new ? button("new", "New game", "restart") : "") +
     button("lan", handlers.new ? "Play on same Wi-Fi" : "Leave Wi-Fi game", "roll") +
+    (handlers.replay ? button("replay", "Replay last game") : "") +
     button("flip", "Flip board", "rotate") +
+    button("theme", "E-ink light mode", "theme-icon") +
     button("sound", muted ? "Enable sound" : "Mute sound", muted ? "muted" : "sound") +
     button("help", "How to play", "help");
   modal(top, "backgammon", '<nav>' + content + '</nav>');
+  const theme = dialog.querySelector('[data-action="theme"]');
+  theme.setAttribute("role", "switch");
+  theme.setAttribute("aria-label", "E-ink light mode");
+  theme.setAttribute("aria-checked", String(document.documentElement.dataset.theme === "light"));
+  theme.append(document.documentElement.dataset.theme === "light" ? ": on" : ": off");
   for (const item of dialog.querySelectorAll("nav button")) {
     item.onclick = () => {
       dialog.close();

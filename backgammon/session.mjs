@@ -1,4 +1,4 @@
-import { applyAction } from "./turn-action.mjs?v=1";
+import { applyAction } from "./turn-action.mjs?v=2";
 
 export function connectedGame(side, { read, update, send }) {
   let pending = false;

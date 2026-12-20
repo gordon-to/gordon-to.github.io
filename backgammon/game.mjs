@@ -161,6 +161,7 @@ function record(game, response = null) {
   else {
     entry.opening = !!game.opening;
     entry.dice = game.dice.slice(0, 2);
+    entry.moves = game.moves.map(({ from, to }) => [from, to]);
     entry.played = { points: game.points, bar: game.bar };
   }
   return { ...game, history: [...game.history, entry] };

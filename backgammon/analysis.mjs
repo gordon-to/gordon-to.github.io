@@ -60,12 +60,16 @@ function decision(stats, type, loss, turn, played, best, dice) {
   if (loss > (stats.miss?.loss ?? .0005)) stats.miss = { loss, turn, played, best, dice };
 }
 
-function rateCube(engine, entry, pos, report, turn) {
-  const stats = report[entry.player];
+function evalCube(engine, pos) {
   const race = !pos.meBar && !pos.oppBar && pos.me.findLastIndex(Boolean) < pos.opp.findIndex(Boolean);
   const bearoff = race && (!pos.me.slice(7).some(Boolean) || !pos.opp.slice(1, 19).some(Boolean));
   engine.setOptions({ cube: bearoff ? 2 : 3, bearoffTs: 0 });
-  const result = engine.evalCubePos({ ...pos, cubeEfficiency: bearoff ? .70 : .66 }, 2);
+  return engine.evalCubePos({ ...pos, cubeEfficiency: bearoff ? .70 : .66 }, 2);
+}
+
+function rateCube(engine, entry, pos, report, turn) {
+  const stats = report[entry.player];
+  const result = evalCube(engine, pos);
   if (!result) return;
   const { noDouble, doubleTake, doublePass } = result.equities;
   const doubled = Math.min(doubleTake, doublePass);
@@ -122,4 +126,87 @@ export function analyze(engine, report, entry) {
     }
   }
   report.processed++;
+}
+
+const NO_MOVE = "No legal move";
+const blueShare = (player, win) => player === "white" ? win : 1 - win;
+const finished = ({ points, bar }, player) =>
+  !bar[player] && !points.some(n => n * color(player) > 0);
+
+// Inverts successor(): the key is in the mover's orientation, so black's slots run backwards.
+function decode(key, player) {
+  const points = Array(25).fill(0);
+  const bar = { white: 0, black: 0 };
+  [...key].forEach((char, slot) => {
+    if (char === "-") return;
+    const code = char.charCodeAt(0);
+    const count = code < 97 ? code - 64 : 96 - code;
+    if (slot === 0) bar[opponent(player)] = -count;
+    else if (slot === 25) bar[player] = count;
+    else points[player === "white" ? slot : 25 - slot] = count * color(player);
+  });
+  return { points, bar };
+}
+
+function replayChecker(engine, entry, pos) {
+  const { player, dice, played, moves } = entry;
+  engine.setOptions({ bearoffTs: 0 });
+  const blueWin = blueShare(player, engine.eval0Pos(pos).win);
+  const { candidates } = engine.evalCheckerPos(pos, dice, 1);
+  if (!candidates.length) {
+    if (moves?.length) throw new Error("Confirmed play missing from analysis");
+    const reply = engine.eval0Pos(position({ ...entry, ...played }, opponent(player)));
+    const stay = blueShare(player, 1 - reply.win);
+    return { best: NO_MOVE, played: NO_MOVE, blueWin, bestBoard: null, playedBlueWin: stay, bestBlueWin: null };
+  }
+
+  const rank = candidates.findIndex(p => p.successor === successor(played, player));
+  if (rank < 0) throw new Error("Confirmed play missing from analysis");
+  const searched = i => candidates[i].evalPly
+    ? candidates[i]
+    : engine.evalCheckerPartPos(pos, dice, 1, i, i + 1).candidates[i];
+  const bestPlay = searched(0);
+  const playedPlay = searched(rank);
+  const bestBoard = decode(bestPlay.successor, player);
+  const after = (play, board) => blueShare(player, finished(board, player) ? 1 : play.probabilities.win);
+  return {
+    best: notation(bestPlay.move, player),
+    played: moves ? moves.map(([from, to]) => from + "/" + to).join(" ") || NO_MOVE : notation(playedPlay.move, player),
+    blueWin,
+    bestBoard,
+    playedBlueWin: after(playedPlay, played),
+    bestBlueWin: after(bestPlay, bestBoard),
+  };
+}
+
+function replayCube(engine, entry, pos) {
+  const { player, response } = entry;
+  const result = evalCube(engine, pos);
+  if (!result) throw new Error("Cube decision missing from analysis");
+  const { noDouble, doubleTake, doublePass } = result.equities;
+  const blueWin = blueShare(player, result.probabilities.win);
+  const take = doubleTake <= doublePass;
+  const double = Math.min(doubleTake, doublePass) >= noDouble;
+  const exact = blueShare(player, 1);
+  return {
+    best: (double ? "Double" : "No double") + " / " + (take ? "Take" : "Pass"),
+    played: "Double / " + (response === "take" ? "Take" : "Pass"),
+    blueWin,
+    bestBoard: null,
+    playedBlueWin: response === "pass" ? exact : blueWin,
+    bestBlueWin: double && !take ? exact : blueWin,
+  };
+}
+
+/**
+ * Rates one confirmed history entry for replay and returns the best and played
+ * plays with Blue's (white's) cubeless win chances. `blueWin` is the pre-roll
+ * chance on the before board with the mover to roll. `playedBlueWin` and
+ * `bestBlueWin` are the chances after each play with the opponent to roll, or
+ * exactly 0 or 1 when the play ends the game. Throws if the engine cannot rate
+ * the entry.
+ */
+export function evaluateReplay(engine, entry) {
+  const pos = position(entry, entry.player);
+  return entry.response ? replayCube(engine, entry, pos) : replayChecker(engine, entry, pos);
 }

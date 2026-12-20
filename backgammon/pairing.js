@@ -1,3 +1,5 @@
+import { joinLink, readOffer } from "./join-link.mjs?v=1";
+
 const unsupported = () => Object.assign(new Error("Camera scanning is not available here."), { name: "NotSupportedError" });
 const canScan = () => !!(navigator.mediaDevices?.getUserMedia && window.jsQR);
 
@@ -136,7 +138,7 @@ function qrView(text) {
  * finishes, and when `host()` or `join()` fails.
  *
  * @param {{
- *   host: () => Promise<string>,
+ *   host: (reservedChars: number) => Promise<string>,
  *   join: (offer: string) => Promise<string>,
  *   accept: (reply: string) => Promise<void>,
  *   cancel: () => (void | Promise<void>),
@@ -144,7 +146,7 @@ function qrView(text) {
  * @returns {() => void} dismiss. Closes the dialog and stops the camera without
  *   calling `cancel()`. Call it once the connection opens or has been torn down.
  */
-export function openPairing({ host, join, accept, cancel }) {
+export function openPairing({ host, join, accept, cancel }, invite = null) {
   let closed = false;
   let pending = false;
   let screen = 0;
@@ -208,15 +210,15 @@ export function openPairing({ host, join, accept, cancel }) {
     dialog.remove();
   }
 
-  function codePane(heading, hint, text) {
+  function codePane(heading, hint, text, link = false) {
     const area = h("textarea", "pairing-text");
     area.readOnly = true;
     area.rows = 3;
     area.value = text;
-    area.setAttribute("aria-label", "Code as text");
+    area.setAttribute("aria-label", link ? "Join link" : "Code as text");
     const note = h("p", "pairing-note");
     note.setAttribute("role", "status");
-    const copy = button("Copy text", "", async () => {
+    const copy = button(link ? "Copy join link" : "Copy text", "", async () => {
       note.textContent = await copyText(text, area) ? "Copied." : "Copy failed. Select the text and copy it by hand.";
     });
     return h("section", "pairing-pane", h("h3", "", heading), h("p", "", hint), qrView(text), area, copy, note);
@@ -298,7 +300,7 @@ export function openPairing({ host, join, accept, cancel }) {
   function chooseScreen() {
     show(
       "Pair devices",
-      h("p", "", "Open this game on both devices on the same Wi-Fi. Host as Blue or join as Violet. Scan the host’s code, then scan the guest’s reply. This starts a new game and keeps your tabletop board separate."),
+      h("p", "", "Host as Blue and show the join QR to the other player on the same Wi-Fi. They can open it with their phone’s camera. Your tabletop board stays separate."),
       h("div", "pairing-actions",
         button("Host a game", "primary", hostScreen),
         button("Join a game", "", joinScreen)),
@@ -322,7 +324,7 @@ export function openPairing({ host, join, accept, cancel }) {
         camera = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
         if (!live(wait)) return;
       }
-      offer = await run(host);
+      offer = await run(host, joinLink(location.href, "").length);
     } catch (error) {
       if (!live(wait)) return;
       dropPeer();
@@ -352,43 +354,55 @@ export function openPairing({ host, join, accept, cancel }) {
     render(
       "Host a game",
       h("div", "pairing-panes",
-        codePane("1. Show this code", "On the other device, choose Join a game and scan this code.", offer),
+        codePane("1. Invite the other player", "On the same Wi-Fi, scan with your phone’s camera to open the join link, or send the link directly.", joinLink(location.href, offer), true),
         reply),
       h("div", "pairing-actions", button("Back", "", back)),
     );
   }
 
+  async function prepareReply(text, cameraAccess = false) {
+    const token = show("Join a game", status("Preparing your reply…"), button("Back", "", back));
+    let camera;
+    try {
+      const offer = readOffer(text, location.href);
+      if (cameraAccess) {
+        camera = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (!live(token)) return;
+      }
+      pending = true;
+      const reply = await run(join, offer);
+      if (!live(token)) return;
+      show("Join a game",
+        codePane("Show this code to the host", "Scan this reply inside the game on the host device.", reply),
+        status("Waiting for the host…"), button("Back", "", back));
+    } catch (error) {
+      if (!live(token)) return;
+      dropPeer();
+      if (error?.message === "no host candidates" && canScan()) {
+        show("Local network unavailable", h("p", "", "Allow camera access so your browser can find a connection on this Wi-Fi."),
+          button("Allow camera and retry", "primary", () => prepareReply(text, true)), button("Back", "", back));
+      } else {
+        failScreen("Could not join game", error, joinScreen);
+      }
+    } finally {
+      camera?.getTracks().forEach(track => track.stop());
+    }
+  }
+
   function joinScreen() {
     const token = begin();
-    const offerPane = inputPane(
-      token,
-      "1. Scan the host's code",
-      "On the host device, choose Host a game, then scan the code it shows.",
-      "Continue",
-      async text => {
-        pending = true;
-        let reply;
-        try {
-          reply = await run(join, text);
-        } catch (error) {
-          if (live(token)) dropPeer();
-          throw error;
-        }
-        if (!live(token)) return;
-        show(
-          "Join a game",
-          codePane("2. Show this code to the host", "Scan this code with the host device. This dialog closes once you are connected.", reply),
-          status("Waiting for the host\u2026"),
-          h("div", "pairing-actions", button("Back", "", back)),
-        );
-      },
-    );
+    const offerPane = inputPane(token, "Scan the host’s code", "Scan the host’s invitation or paste the join link.", "Continue", prepareReply);
     render("Join a game", offerPane, h("div", "pairing-actions", button("Back", "", back)));
   }
 
   dialog.addEventListener("close", () => finish(false));
   document.body.append(dialog);
-  chooseScreen();
+  if (invite !== null) {
+    show("Join Wi-Fi game?", h("p", "", "Join as Violet on the host’s Wi-Fi, then show your reply code to the host."),
+      h("div", "pairing-actions", button("Join game", "primary", () => prepareReply(invite)), button("Cancel", "", () => finish(false))));
+  } else {
+    chooseScreen();
+  }
   dialog.showModal();
 
   return () => finish(true);

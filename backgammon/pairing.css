@@ -96,3 +96,18 @@ dialog.pairing {
 @media (orientation: landscape) and (max-height: 820px) {
   .pairing-qr, .pairing-camera { width: min(100%, 300px, 44dvh); }
 }
+:root[data-theme="light"] dialog.pairing { border: 2px solid #000; }
+:root[data-theme="light"] .pairing p { color: #000; }
+:root[data-theme="light"] .pairing-qr { border: 1px solid #000; }
+:root[data-theme="light"] .pairing-camera { border-color: #000; }
+:root[data-theme="light"] .pairing-text { background: #fff; border-color: #000; }
+:root[data-theme="light"] .pairing-btn { background: #fff; border-color: #000; }
+:root[data-theme="light"] .pairing-btn.primary { color: #fff; background: #000; border-color: #000; }
+:root[data-theme="light"] .pairing-btn:disabled { color: #555; background: #fff; border: 1px dashed #555; }
+:root[data-theme="light"] .pairing p.pairing-note { color: #000; font-weight: 700; }
+:root[data-theme="light"] .pairing p.pairing-note[role="status"] { font-weight: 400; }
+@media (hover: hover) {
+  :root[data-theme="light"] .pairing-btn:not(:disabled):hover,
+  :root[data-theme="light"] .pairing-close:hover { background: #aaa; color: #000; }
+  :root[data-theme="light"] .pairing-btn.primary:not(:disabled):hover { background: #555; color: #fff; }
+}

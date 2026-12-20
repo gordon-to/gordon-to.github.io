@@ -48,3 +48,6 @@ dialog:has(#report) #choices { margin-top: 1em; }
   #report th, #report td { padding-inline: .25em; }
   .recap b { font-size: 14px; }
 }
+:root[data-theme="light"] #report tbody tr:nth-child(-n+2) { background: none; border-bottom: 1px solid #555; }
+:root[data-theme="light"] .miss b { color: #000; }
+:root[data-theme="light"] .explain a { text-decoration: underline; }

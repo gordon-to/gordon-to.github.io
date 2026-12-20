@@ -174,8 +174,9 @@ test("signals keep only host candidates in both directions", async () => {
 test("an oversized description sheds trailing candidates, preferring IPv4, until it fits", async () => {
   const many = Array.from({ length: 200 }, (_, i) =>
     `a=candidate:${i} 1 udp ${2122000000 - i} fd00:${i.toString(16)}:${(i * 7919).toString(16)}::${(i * 104729).toString(16)} ${40000 + i} typ host generation 0`);
-  const text = await encodeSignal("offer", sdp("offerer", [...many, HOST]));
-  assert.ok(text.length <= 2900);
+  const prefix = "https://example.org/board-games/backgammon/#join=";
+  const text = await encodeSignal("offer", sdp("offerer", [...many, HOST]), prefix.length);
+  assert.ok((prefix + text).length <= 2900);
   assert.ok((await decodeSignal("offer", text)).includes(HOST));
 });
 

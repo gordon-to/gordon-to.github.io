@@ -1,0 +1,37 @@
+.table.replaying { grid-template-rows: auto minmax(210px, var(--height)) auto; }
+.replaying .seat { display: none; }
+.replay-rotated { transform: rotate(180deg); }
+#replay-info, #replay-controls {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: .65rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem 1rem;
+  flex-wrap: wrap;
+}
+#replay-info { grid-area: upper; }
+#replay-info small { color: var(--muted); }
+#replay-info h2 { font-size: clamp(15px, 2cqw, 22px); margin: .1em 0 .2em; }
+#replay-info p, .replay-odds { font-size: clamp(12px, 1.5cqw, 16px); }
+.replay-odds { display: grid; gap: .2rem; min-width: min(100%, 15rem); }
+.replay-odds meter { appearance: none; width: 100%; height: 12px; border: 1px solid var(--muted); background: var(--edge); border-radius: 2px; }
+.replay-odds meter::-webkit-meter-bar { background: var(--edge); border: 0; border-radius: 0; height: 100%; }
+.replay-odds meter::-webkit-meter-optimum-value { background: var(--text); }
+.replay-odds meter::-moz-meter-bar { background: var(--text); }
+#replay-controls { grid-area: lower; }
+#replay-controls div { display: flex; gap: .25rem; }
+#replay-controls button { min-height: 44px; padding: .25em .65em; border: 1px solid var(--muted); border-radius: 4px; font-size: clamp(12px, 1.5cqw, 16px); }
+#replay-controls button:disabled { border-style: dashed; color: var(--muted); }
+#replay-controls [aria-pressed="true"] { background: var(--text); color: var(--panel); }
+:root[data-theme="light"] .replay-odds meter, :root[data-theme="light"] .replay-odds meter::-webkit-meter-bar { background: #111; }
+:root[data-theme="light"] .replay-odds meter::-webkit-meter-optimum-value { background: #fff; }
+:root[data-theme="light"] .replay-odds meter::-moz-meter-bar { background: #fff; }
+@media (max-width: 620px) {
+  #replay-info, #replay-controls { padding: .4rem; }
+  #replay-controls { justify-content: center; }
+  .replay-odds { width: 100%; }
+}

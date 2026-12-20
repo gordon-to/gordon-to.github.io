@@ -83,12 +83,12 @@ export function drawBoard(game, upper, moves, from, die) {
 }
 
 export function animateMove(move, player, redraw, reverse = false) {
+  if (document.documentElement.dataset.theme === "light" || matchMedia("(prefers-reduced-motion: reduce)").matches) return redraw();
   const path = [[move.from, move.to, player]];
   if (move.hit) path.push([move.to, "bar", opponent(player)]);
   const origins = path.map(([start, end, side]) =>
     pieceAt(reverse ? end : start, side)?.getBoundingClientRect());
   redraw();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   path.forEach(([start, end, side], i) => {
     const piece = pieceAt(reverse ? start : end, side);
     const origin = origins[i];
@@ -130,6 +130,7 @@ export function bindBoard({ tap, select, drop }) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return;
       dragged = true;
       select(position(source));
+      if (document.documentElement.dataset.theme === "light") return;
       const piece = source.querySelector(".slot:last-child .piece");
       const floater = piece.cloneNode(true);
       floater.style.width = piece.offsetWidth + "px";
@@ -138,6 +139,7 @@ export function bindBoard({ tap, select, drop }) {
       document.body.append(floater);
       drag.floater = floater;
     }
+    if (!drag.floater) return;
     drag.floater.style.left = e.clientX + "px";
     drag.floater.style.top = e.clientY + "px";
     drag.over?.classList.remove("over");
