@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f5f6f2">
   <title>Theme and Variations · Gilbert Darisse</title>
-  <meta name="description" content="Play along with the 1991 manuscript of Canadian violinist Gilbert Darisse. Follow the theme and both piano variations at your own pace.">
+  <meta name="description" content="Follow Gilbert Darisse’s 1991 manuscript of Theme and Variations as you listen to piano or violin and cello. Play along at your own pace.">
   <meta name="author" content="Gilbert Darisse">
   <meta name="copyright" content="Composition © Adam Gordon. Recordings ℗ 2026 Adam Gordon. All rights reserved.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Crect width='52' height='52' rx='10' fill='%23f5f6f2'/%3E%3Cg transform='translate(2 6)'%3E%3Cpath d='M4 26Q16 -4 44 11Q16 1 4 26' fill='%2300756a'/%3E%3Cg fill='%23133c42' transform='rotate(-20 24 25)'%3E%3Cellipse cx='8' cy='25' rx='6' ry='4'/%3E%3Cellipse cx='24' cy='25' rx='6' ry='4'/%3E%3Cellipse cx='40' cy='25' rx='6' ry='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
-  <link rel="stylesheet" href="player.css">
+  <link rel="stylesheet" href="player.css?v=2">
 </head>
 <body>
   <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -87,6 +87,23 @@
           <div id="beats" aria-hidden="true"><i></i><i></i><i></i></div>
           <span id="bar">Bar 1</span>
         </div>
+        <div class="recordings" role="group" aria-label="Recording">
+          <button data-recording="piano" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"/>
+              <path d="M7 5v14M12 5v14M17 5v14"/>
+              <path d="M7 6v6M17 6v6" stroke-width="3.6"/>
+            </svg>
+            Piano
+          </button>
+          <button data-recording="strings" aria-pressed="false" aria-label="Strings, violin and cello" title="Violin and cello">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.9 11.1a3 3 0 0 0 2.6-2.8 3.7 3.7 0 1 1 6.2 6.2 3 3 0 0 0-2.8 2.6 5.5 5.5 0 1 1-6-6Z"/>
+              <path d="m7.5 16.5 13-13M6 15l3 3m9-14 2 2m-11 1 8 8"/>
+            </svg>
+            Strings
+          </button>
+        </div>
         <div class="steps">
           <button id="prev" class="square" aria-label="Previous four bars" title="Previous four bars"><svg aria-hidden="true"><use href="#previous"/></svg></button>
           <label class="choice passage">
@@ -115,7 +132,7 @@
     </footer>
     <audio id="sound" preload="metadata"></audio>
   </main>
-  <script src="score.js?v=2"></script>
-  <script src="player.js"></script>
+  <script src="score.js?v=3"></script>
+  <script src="player.js?v=2"></script>
 </body>
 </html>

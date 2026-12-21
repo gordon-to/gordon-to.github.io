@@ -103,6 +103,15 @@ time {font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 570}
 .rate {width: 101px}
 .mode {width: 142px}
 .ticker {justify-content: space-between; padding: 8px 20px 8px 27px; gap: 8px; min-height: 54px}
+.recordings {
+  display: flex; gap: 2px; padding: 3px; border-radius: 10px;
+  background: #eef3f0; color: var(--soft);
+}
+.recordings button {height: 32px; padding: 0 13px; font-size: 13px; border-radius: 7px}
+.recordings svg {width: 17px; height: 17px}
+.recordings [aria-pressed=true] {
+  background: white; color: var(--accent); box-shadow: 0 1px 4px #18392d20;
+}
 .pulse, .steps {gap: 9px}
 .pulse {font-size: 14px; color: var(--soft)}
 #meter {color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums}
@@ -182,6 +191,7 @@ footer {justify-content: space-between; padding: 15px 4px 0; color: var(--soft);
   #lead svg {width: 16px; height: 16px}
   .choice:after {right: 10px}
   .ticker {padding: 7px 7px 5px 13px; min-height: 45px}
+  .recordings button {padding-inline: 10px}
   .pulse {font-size: 13px; gap: 6px}
   #beats {margin: 0 3px; gap: 4px}
   #beats i {width: 7px; height: 7px}
@@ -193,8 +203,15 @@ footer {justify-content: space-between; padding: 15px 4px 0; color: var(--soft);
   footer {flex-direction: column; font-size: 12px; gap: 6px; padding-top: 12px}
   .rights {text-align: center}
 }
+@media (min-width:521px) and (max-width:670px) {
+  .recordings svg, #tempo {display: none}
+  .recordings button {padding-inline: 8px}
+}
 @media (max-width:520px) {
   #tempo {display: none}
+  .ticker {flex-wrap: wrap; row-gap: 4px}
+  .recordings {order: -1; width: 100%; margin-right: 6px}
+  .recordings button {flex: 1; height: 34px}
   .mark {width: 33px}
   .title {gap: 7px}
   .stand {border-radius: 13px}

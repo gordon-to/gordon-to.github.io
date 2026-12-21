@@ -8,6 +8,7 @@
   const viewport = el('paper');
   const rows = el('rows');
   const tabs = [...document.querySelectorAll('[data-piece]')];
+  const recordings = [...document.querySelectorAll('[data-recording]')];
   const mode = el('mode');
   const rate = el('speed');
   const lead = el('lead');
@@ -27,6 +28,7 @@
   const time = t => Math.floor(t / 60000) + ':' + String(Math.floor(t / 1000) % 60).padStart(2, '0');
 
   let part = 0, song = pieces[0], selectedBar = -1, loopStart = 0;
+  let recording = new URLSearchParams(location.search).get('recording') === 'strings' ? 'strings' : 'piano';
   let lines = [], measures = [], width = 4, visible = 2, firstRow = -1;
   let animation = 0, countTimer = 0, counter = 0, clock, beatGroup;
   let pendingSeek = null, token = 0;
@@ -323,20 +325,43 @@
     else begin();
   }
 
+  function loadRecording(position) {
+    recordings.forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.recording === recording));
+    });
+    el('error').hidden = true;
+    pendingSeek = position;
+    sound.src = source(song.audio[recording]);
+    sound.defaultPlaybackRate = +rate.value;
+    sound.playbackRate = +rate.value;
+    sound.preservesPitch = true;
+  }
+
+  function selectRecording(next) {
+    if (next === recording) return;
+    // Both recordings share the score clock. Leave the loop and any count-in running.
+    const position = current(), resume = !sound.paused;
+    token++;
+    sound.pause();
+    recording = next;
+    loadRecording(position);
+    if (resume) begin();
+
+    const url = new URL(location.href);
+    if (recording === 'piano') url.searchParams.delete('recording');
+    else url.searchParams.set('recording', recording);
+    history.replaceState(history.state, '', url);
+  }
+
   function selectPiece(index, resume) {
     if (lines.length) pause();
     part = index;
     song = pieces[part];
     tabs.forEach((button, i) => button.setAttribute('aria-pressed', String(i === part)));
     el('meter').textContent = song.meter;
-    el('error').hidden = true;
     loopStart = 0;
-    pendingSeek = 0;
     lines = [];
-    sound.src = source(song.audio);
-    sound.defaultPlaybackRate = +rate.value;
-    sound.playbackRate = +rate.value;
-    sound.preservesPitch = true;
+    loadRecording(0);
     layout();
     if (resume) begin();
     else refreshPlay();
@@ -377,6 +402,9 @@
 
   tabs.forEach((button, index) => {
     button.onclick = () => { if (index !== part) selectPiece(index, playing()); };
+  });
+  recordings.forEach(button => {
+    button.onclick = () => selectRecording(button.dataset.recording);
   });
   el('play').onclick = toggle;
   el('restart').onclick = () => go(0);
@@ -420,7 +448,7 @@
   // After a mouse seek, Space should play from the new position. Keep keyboard
   // activation on focused buttons and inputs intact for keyboard navigation.
   document.addEventListener('click', e => {
-    if (e.detail && e.target.closest('.measure, nav button, #prev, #nextLine, #restart, #lead')) {
+    if (e.detail && e.target.closest('.measure, nav button, [data-recording], #prev, #nextLine, #restart, #lead')) {
       e.target.closest('button').blur();
     }
   });
